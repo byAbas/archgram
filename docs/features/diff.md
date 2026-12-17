@@ -2,10 +2,10 @@
 
 | Field   | Value      |
 |---------|------------|
-| Version | 0.3        |
-| Date    | 2026-11-14 |
+| Version | 0.4        |
+| Date    | 2026-12-17 |
 | Status  | Draft      |
-| Release | Planned    |
+| Release | 0.14       |
 | Issue   | [#47](https://github.com/byAbas/archgram/issues/47) |
 
 What this feature does and why, in more detail than `docs/PRD.md`, which
@@ -73,6 +73,13 @@ layout is computed and a change moves it (Evidence).
   `note`, `tech`, `variant` or `frame`; an edge's `label` or `style`; a
   frame's `label` or `parent`. A `source`, a part's place in the file, a
   flow and a hint are not changes.
+- A node whose only change is its `frame`, or a frame whose only change
+  is its `parent`, because the change added or removed a frame around it,
+  carries no mark: the mark of the frame around it shows it, and the list
+  names it. One moved from one kept frame to another is marked as changed
+  (Decided, 9).
+- A spec's `title` or `description` that changed is in the list, and
+  nothing in the drawing marks it (Decided, 8).
 - One layout holds both specs (Decided, 1). The parts are the new spec's,
   in its order, with each removed part put back after the part it
   followed in the old spec and into the hints that named it. The
@@ -83,17 +90,19 @@ layout is computed and a change moves it (Evidence).
 - Each added, removed and changed part carries a mark (Decided, 2): a
   sign in a filled circle, `+` for added, `−` for removed, `~` for
   changed. A card carries it on its top edge; a line carries it on a
-  straight stretch, clear of cards, labels and bends. The legend names
-  each mark the drawing uses.
+  straight stretch, clear of cards, labels and bends; a frame carries it
+  just before its label (Decided, 6). The legend names each mark the
+  drawing uses.
 - A mark has a colour, green for added, red for removed, amber for
-  changed: the circle, the card's border, and a line with its arrowhead
-  take it. The colour repeats the sign and never stands for it, so a
+  changed: the circle, the card's or the frame's border, and a line with
+  its arrowhead take it. A frame's border keeps its dashes, which mean a
+  boundary. The colour repeats the sign and never stands for it, so a
   mark is told from the others without its colour. Each colour holds 3:1
   against the card and the canvas, in both themes.
-- A removed card's title is struck through; its text keeps its colour
-  and its contrast. A removed part is not drawn with the dashes that
-  already mean a system we do not own, a boundary or a path taken only
-  sometimes (DESIGN.md, Overview; docs/SPEC.md, Edges).
+- A removed card's title and a removed frame's label are struck through;
+  the text keeps its colour and its contrast. A removed part is not drawn
+  with the dashes that already mean a system we do not own, a boundary or
+  a path taken only sometimes (DESIGN.md, Overview; docs/SPEC.md, Edges).
 - A changed part is drawn as the new spec has it. What it was is in the
   text the command prints and in the SVG's description.
 - It is a still image: no flow plays in it.
@@ -104,8 +113,15 @@ layout is computed and a change moves it (Evidence).
   the drawing's parts, then the size it drew, as `build` does, with the
   same warning when it is wider than keeps its text readable for the new
   spec's `shownWidth`.
-- The same two specs give the same bytes and the same text, on every
-  machine.
+- `--json` prints the same changes as one JSON document in place of the
+  text, for a script or an agent (Decided, 7): for each change, whether
+  it was added, removed or changed, which part it is, by the `id` or the
+  `from` and `to` that pair it, and, for a changed part, each field with
+  its old and its new value. Nothing else goes to standard output; a
+  warning or an error goes to standard error. A later version may add a
+  field, and does not rename or remove one.
+- The same two specs give the same bytes, the same text and the same
+  JSON, on every machine.
 - It exits as archgram's other commands do (Decided, 4): 0 when it has
   compared the specs and drawn them, whether or not anything differs; 1
   for a problem in either spec; 2 for a file it cannot read or write, or
@@ -118,8 +134,10 @@ layout is computed and a change moves it (Evidence).
   `check` and is drawn, runs `archgram diff` on the two. What changed in
   its report is what the command printed; why each part changed is still
   the skill's to say, starting with what `check` said had lost its code
-  (PRD §6.6). A first drawing has nothing to compare with, and a sequence
-  is not compared (Not in this).
+  (PRD §6.6). It writes the diff's drawing under `.archgram/diff/` at the
+  project's top, in the folder git ignores, and opens it for the user; it
+  adds none to the project (Decided, 10). A first drawing has nothing to
+  compare with, and a sequence is not compared (Not in this).
 
 ## Limits
 
@@ -167,7 +185,10 @@ layout is computed and a change moves it (Evidence).
 - Every mark and its text pass WCAG 2.1 AA in both themes, and each mark
   is told from the others with the colours taken away.
 - On the test set, a reader lists the changes from the still image
-  alone, and the list matches the text the command prints.
+  alone, and the list matches the text the command prints, less what only
+  the text holds: a changed title or description, and the nodes and the
+  frames a new or a removed frame went around.
+- The text and the JSON of the same two specs hold the same changes.
 - In the skill's evaluation, the report of an update lists the changes
   `archgram diff` prints for the spec before and after, no more and no
   fewer (`updates-an-existing-diagram`, `repairs-what-lost-its-code`).
@@ -213,6 +234,26 @@ layout is computed and a change moves it (Evidence).
    said the same thing twice, in the text and in the missing file, and
    left an older drawing at that path looking current.
 
+## Decided (2026-12-17)
+
+6. **A frame's mark stands before its label, and its border takes the
+   mark's colour**, chosen from three sketches. On the border, where a
+   card carries its own, a line entering the frame could run into the
+   sign. Before the label with the border left grey, a change to a large
+   frame would be easy to miss. The label moves right to make room.
+7. **The changes are also printed as JSON, with `--json`.** A script, an
+   agent or the later Action then reads them without parsing text meant
+   for people. The cost is a second output to keep stable.
+8. **A changed title or description is reported, in the list alone.** It
+   is part of what a reader sees, but not of the architecture, so it
+   takes no mark.
+9. **A frame added around nodes that were there is one mark, not one for
+   each node.** A network drawn around six services would otherwise show
+   seven marks for one change.
+10. **The skill's diff goes into the scratch folder.** Beside the diagram
+    it would be out of date after the next change, and one more file to
+    commit or remove.
+
 ## Open questions
 
 - The green of the light theme: the palette's holds 3.11 against the
@@ -226,18 +267,13 @@ layout is computed and a change moves it (Evidence).
 - Whether a sign reads where the drawing is shown smaller: its circle is
   16 px, about 11 px in a README that shows a 1,300 px drawing at
   880 px. Not checked.
-- How a frame carries its mark. The samples have no added, removed or
-  changed frame.
-- Where the skill writes the diff's drawing, and whether it stays in the
-  project or is only opened and shown.
+- Whether a long label still fits a narrow frame once its mark stands
+  before it, since a mark takes no room from the layout. Not checked.
 - What the skill does with an archgram that has no `diff`, a project's
   own older one: the proposal is that it reports from its notes, as
   today.
 - Whether the skill, asked about a pull request, compares with the base
   branch's spec rather than the spec as it found it.
-- Whether the text is also printed as JSON, for a script or an agent.
-- Whether the description's change, a spec's `title` or `description`,
-  is reported.
 - How the Action puts the drawing on a pull request. GitHub takes an
   SVG as an attachment to a comment, and its documentation names the
   browser and GitHub CLI as the ways to attach one
@@ -251,3 +287,4 @@ layout is computed and a change moves it (Evidence).
 | 0.1     | 2026-11-14 | First draft, from #47: `archgram diff` draws two architecture specs as one diagram, parts paired by id, each added, removed or changed part marked; one layout of both together, measured on 100 pairs; a still image, with the changes as text; the marks, the exit code and the Action left open. |
 | 0.2     | 2026-11-14 | The marks are decided, from three samples in `design-system/samples/diff/`: a sign in a filled circle on a card's top edge and on a line, in green, red or amber, repeated by the card's border and the line; a removed card's title struck through. Open: the light theme's green, a trunk shared by an added and a removed line, the sign's size where the drawing is shown smaller, a frame's mark. The `archgram` skill uses `diff` on an update, and its report of what changed is the command's; where it writes the drawing and what it does with an older archgram are open. |
 | 0.3     | 2026-11-14 | A difference exits 0: the command's exit codes are archgram's own, 1 for a problem in a spec and 2 for a file or a wrong use; a flag that makes a difference fail is not in this. When nothing differs the command says so and still writes the drawing, with no mark. |
+| 0.4     | 2026-12-17 | For 0.14: a frame carries its mark before its label, its border in the mark's colour; a frame added or removed around kept nodes is one mark; a changed title or description is in the list alone; `--json` prints the changes for a script; the skill writes its diff under `.archgram/diff/`. |

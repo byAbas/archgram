@@ -2,8 +2,8 @@
 
 | Field   | Value      |
 |---------|------------|
-| Version | 0.45       |
-| Date    | 2026-11-22 |
+| Version | 0.46       |
+| Date    | 2026-12-17 |
 | Status  | Draft      |
 | Owner   | Abas Turabli |
 
@@ -122,9 +122,8 @@ what is next.
 
 | Version | Delivers |
 |---|---|
-| 0.13 | The C4 notation (a card is its name and its kind; external systems grey and solid; a legend of the kinds drawn); one skill for each kind of diagram, drawing an architecture at the container level from one prompt (§6.6) |
+| 0.14 | Diagrams kept true in a pull request: `archgram diff`, two architecture specs drawn as one diagram, with what the change added, removed and changed marked ([docs/features/diff.md](features/diff.md)); `build --check`, which fails when a drawing is not what its spec draws; `check` on several specs at once (§6.5) |
 | Planned | Three more kinds of diagram, each from its standard: dataflow, workflow, lifecycle ([docs/features/diagram-kinds.md](features/diagram-kinds.md)) |
-| Planned | `archgram diff`: two architecture specs drawn as one diagram, with what the change added, removed and changed marked ([docs/features/diff.md](features/diff.md)) |
 | Later | The WASM package, for the browser |
 
 ## 6. Functional requirements
@@ -253,10 +252,20 @@ what is next.
   and cards reached side by side by lines from different sources. It
   warns, still drawing, when it is wider than keeps its text readable
   where it is shown (§6.2).
+- `archgram build --check` draws nothing: it compares the drawing already
+  there with the one `build` would write from the same spec and options,
+  and fails, with exit code 1, when the two differ or there is none. So a
+  script or CI finds a spec that changed without its drawing. A drawing
+  whose line endings git rewrote on checkout is the same drawing. It
+  compares with what this archgram draws, so a project runs it with the
+  version that drew its diagrams.
+- `archgram check` takes one spec or several. It checks every one, names
+  each problem's file, and fails when any of them has a problem.
 - `archgram diff` draws two architecture specs, a change's before and
   after, as one diagram: each part the change added, removed or changed
   carries a mark, in one layout of both, and the command prints the same
-  changes as text ([docs/features/diff.md](features/diff.md)).
+  changes as text, or as JSON for a script
+  ([docs/features/diff.md](features/diff.md)).
 - A library, usable from Rust and, later through WASM, from the browser
   (§5).
 - A still PNG of each theme, `build --preview`, in `.archgram/preview/`
