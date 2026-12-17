@@ -97,6 +97,24 @@ pub struct Placement {
 /// When `spec` has not passed validation (an edge or hint names a node that
 /// does not exist), or `sizes` does not hold one size per node.
 pub fn place(spec: &Spec, sizes: &[Size]) -> Result<Placement, Vec<SpecError>> {
+    place_marked(spec, sizes, None)
+}
+
+/// [`place`], with the legend naming the marks of a diff: they take no
+/// other room, so every part is where `place` puts it.
+///
+/// # Errors
+///
+/// As [`place`].
+///
+/// # Panics
+///
+/// As [`place`].
+pub fn place_marked(
+    spec: &Spec,
+    sizes: &[Size],
+    marks: Option<&crate::diff::Marks>,
+) -> Result<Placement, Vec<SpecError>> {
     let mut placement = place_units(spec, sizes)?;
     placement.heading = heading::place(
         spec.diagram,
@@ -107,7 +125,7 @@ pub fn place(spec: &Spec, sizes: &[Size]) -> Result<Placement, Vec<SpecError>> {
     if let Some(h) = &placement.heading {
         placement.size.w = placement.size.w.max(h.width);
     }
-    let (entries, flow_lines, size) = legend::place(spec, placement.size);
+    let (entries, flow_lines, size) = legend::place(spec, marks, placement.size);
     placement.legend = entries;
     placement.flow_lines = flow_lines;
     placement.size = size;

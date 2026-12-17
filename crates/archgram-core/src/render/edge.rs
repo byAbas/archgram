@@ -2,6 +2,7 @@
 //! with its bends rounded, an open arrowhead at its end, and its label, if
 //! any, in the box the layout kept for it.
 
+use crate::diff::Change;
 use crate::geometry::{Point, Rect};
 use crate::render::scene::{Anchor, Item};
 use crate::render::svg::num;
@@ -16,8 +17,15 @@ use crate::tokens::{
 const INSET: f64 = ARROWHEAD_GAP;
 
 /// One edge along `drawn`, then its label in `label`. An edge a flow
-/// takes carries `id`, for the signal to follow.
-pub fn edge(e: &Edge, drawn: &Drawn, label: Option<Rect>, id: Option<&str>) -> Vec<Item> {
+/// takes carries `id`, for the signal to follow; one a diff marks is in
+/// its mark's colour, its arrowhead too.
+pub fn edge(
+    e: &Edge,
+    drawn: &Drawn,
+    label: Option<Rect>,
+    id: Option<&str>,
+    mark: Option<Change>,
+) -> Vec<Item> {
     if drawn.pieces.is_empty() {
         return Vec::new();
     }
@@ -27,11 +35,19 @@ pub fn edge(e: &Edge, drawn: &Drawn, label: Option<Rect>, id: Option<&str>) -> V
     };
     let mut items = vec![Item::Path {
         id: id.map(str::to_owned),
-        class: class.into(),
+        class: mark.map_or_else(|| class.into(), |c| format!("{class} {}", c.name())),
         place: None,
         d: drawn.d(),
-        arrowhead: true,
+        arrowhead: mark.is_none(),
     }];
+    // The arrowhead every line shares is in the connector's colour.
+    items.extend(mark.map(|c| Item::Path {
+        id: None,
+        class: format!("arrowhead {}", c.name()),
+        place: None,
+        d: drawn.chevron(),
+        arrowhead: false,
+    }));
     if let (Some(text), Some(at)) = (&e.label, label) {
         let (patch, lines) = edge_label(text, at, ("label-patch", "sub"));
         items.push(patch);

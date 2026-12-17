@@ -1602,3 +1602,80 @@ fn build_check_reads_no_drawing_through_a_link() {
         stderr(&run)
     );
 }
+
+/// `diff` draws two specs as one diagram and prints what changed, as text
+/// or as JSON alone; a difference exits 0 (docs/features/diff.md).
+#[test]
+fn diff_draws_the_change_and_lists_it() {
+    let dir = scratch("diff");
+    let old =
+        "archgram: 1\ntitle: t\ndescription: d\nnodes:\n  - { id: a, kind: service, label: A }\n";
+    std::fs::write(dir.join("old.yaml"), old).unwrap();
+    std::fs::write(
+        dir.join("new.yaml"),
+        format!(
+            "{old}  - {{ id: b, kind: database, label: B }}\nedges:\n  - {{ from: a, to: b }}\n"
+        ),
+    )
+    .unwrap();
+    let run = archgram_in(&dir, &["diff", "old.yaml", "new.yaml", "-o", "out/d.svg"]);
+    assert!(run.status.success(), "{}", stderr(&run));
+    let text = stdout(&run);
+    assert!(
+        text.starts_with("+ node b \"B\"\n+ edge a \u{2192} b\nwrote "),
+        "{text}"
+    );
+    let svg = read(&dir.join("out/d.svg"));
+    assert!(svg.contains(">Added<") && !svg.contains(">Removed<"));
+
+    let run = archgram_in(
+        &dir,
+        &["diff", "--json", "old.yaml", "new.yaml", "-o", "j.svg"],
+    );
+    assert!(run.status.success(), "{}", stderr(&run));
+    let json = stdout(&run);
+    assert!(
+        json.starts_with('{') && json.trim_end().ends_with('}'),
+        "{json}"
+    );
+    assert!(json.contains("\"change\": \"added\"") && !json.contains("wrote"));
+    assert_eq!(read(&dir.join("j.svg")), svg);
+
+    // Nothing differs: it says so, and the file is still there.
+    let run = archgram_in(&dir, &["diff", "old.yaml", "old.yaml", "-o", "same.svg"]);
+    assert!(run.status.success(), "{}", stderr(&run));
+    assert!(stdout(&run).starts_with("no change\n"));
+    assert!(dir.join("same.svg").is_file());
+}
+
+#[test]
+fn diff_names_the_file_a_problem_is_in_and_refuses_a_sequence() {
+    let dir = scratch("diff-problems");
+    let good = example("linkshort.json");
+    let out = dir.join("d.svg");
+    let out = out.to_str().unwrap();
+    let bad = dir.join("bad.json");
+    std::fs::write(&bad, r#"{"archgram":1,"nope":true}"#).unwrap();
+    let bad = bad.to_str().unwrap();
+    for pair in [[bad, &good], [&good, bad]] {
+        let run = archgram(&["diff", pair[0], pair[1], "-o", out]);
+        assert_eq!(run.status.code(), Some(1));
+        assert!(stderr(&run).contains("bad.json:"), "{}", stderr(&run));
+    }
+    let run = archgram(&["diff", &good, &example("sequence-oauth.json"), "-o", out]);
+    assert_eq!(run.status.code(), Some(1));
+    assert!(
+        stderr(&run).contains("sequence-oauth.json:/diagram: a sequence"),
+        "{}",
+        stderr(&run)
+    );
+    for wrong in [
+        &["diff", &good, "-o", out][..],
+        &["diff", &good, &good],
+        &["diff", &good, "notes.txt", "-o", out],
+        &["diff", &good, &good, "-o", out, "--theme"],
+    ] {
+        assert_eq!(archgram(wrong).status.code(), Some(2), "{wrong:?}");
+    }
+    assert!(!Path::new(out).exists(), "nothing is drawn");
+}

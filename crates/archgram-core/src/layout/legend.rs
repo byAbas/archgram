@@ -2,12 +2,13 @@
 //! diagram uses, run left to right under the diagram, `spacing.section`
 //! below it, and wrap into rows no wider than the diagram.
 
+use crate::diff::{Change, Marks};
 use crate::font::text_width;
 use crate::geometry::{Rect, Size};
 use crate::spec::{Kind, Spec, Still, Variant};
 use crate::tokens::{
-    LEGEND_SWATCH, LEGEND_SWATCH_GAP, SPACING_LEGEND, SPACING_LEGEND_ENTRY, SPACING_LEGEND_ROW,
-    SPACING_SECTION, TYPOGRAPHY_LEGEND,
+    LEGEND_SWATCH, LEGEND_SWATCH_GAP, MARK_SIZE, SPACING_LEGEND, SPACING_LEGEND_ENTRY,
+    SPACING_LEGEND_ROW, SPACING_SECTION, TYPOGRAPHY_LEGEND,
 };
 
 /// What an entry's swatch shows.
@@ -32,6 +33,8 @@ pub enum Swatch {
     /// A sequence's refused message: a short dashed line in the refusal
     /// colour.
     Refused,
+    /// A diff's mark: its sign, as the part carries it.
+    Mark(Change),
 }
 
 /// One entry: its swatch and its text, each in its box.
@@ -113,6 +116,10 @@ pub fn stack_step() -> f64 {
 /// copies' reach for several instances.
 fn swatch_size(s: Swatch) -> Size {
     match s {
+        Swatch::Mark(_) => Size {
+            w: MARK_SIZE,
+            h: MARK_SIZE,
+        },
         Swatch::Kind(_) => Size {
             w: LEGEND_SWATCH * 4.0 / 3.0,
             h: LEGEND_SWATCH * 4.0 / 3.0,
@@ -177,11 +184,13 @@ pub fn credit(size: Size) -> (Rect, Size) {
 }
 
 /// Lays the legend out under a drawing of `size`, left-aligned, in rows no
-/// wider than it (or than the widest entry), then the flows in words, one a
-/// line. Returns the entries, the flow lines and the drawing's new size.
+/// wider than it (or than the widest entry), the marks of a diff last, then
+/// the flows in words, one a line. Returns the entries, the flow lines and the drawing's new size.
 #[must_use]
-pub fn place(spec: &Spec, size: Size) -> (Vec<Entry>, Vec<FlowLine>, Size) {
-    let (entries, size, placed) = place_entries(&entries(spec), size);
+pub fn place(spec: &Spec, marks: Option<&Marks>, size: Size) -> (Vec<Entry>, Vec<FlowLine>, Size) {
+    let mut list = entries(spec);
+    list.extend(marks.into_iter().flat_map(mark_entries));
+    let (entries, size, placed) = place_entries(&list, size);
     let texts = flow_texts(spec);
     if texts.is_empty() {
         return (entries, Vec::new(), size);
@@ -222,6 +231,25 @@ pub fn place(spec: &Spec, size: Size) -> (Vec<Entry>, Vec<FlowLine>, Size) {
     )
 }
 
+/// An entry for each mark a diff's drawing uses, drawn even when the spec
+/// hides its legend: a mark is nowhere else explained.
+#[must_use]
+pub fn mark_entries(marks: &Marks) -> Vec<(Swatch, &'static str)> {
+    marks
+        .used()
+        .into_iter()
+        .map(|c| (Swatch::Mark(c), mark_text(c)))
+        .collect()
+}
+
+fn mark_text(change: Change) -> &'static str {
+    match change {
+        Change::Added => "Added",
+        Change::Removed => "Removed",
+        Change::Changed => "Changed",
+    }
+}
+
 /// A sequence's legend: the variants its heads use, then the key to the
 /// kinds of message it draws (DESIGN.md, Components: Sequence, Key); none
 /// when the spec draws no legend. Returns the entries and the drawing's
@@ -248,6 +276,7 @@ fn key_text(kind: Swatch) -> &'static str {
         Swatch::Kind(k) => k.legend_name(),
         Swatch::Boundary => "Boundary",
         Swatch::Sometimes => "Taken only sometimes",
+        Swatch::Mark(c) => mark_text(c),
     }
 }
 
@@ -275,8 +304,12 @@ fn place_entries(list: &[(Swatch, &'static str)], size: Size) -> (Vec<Entry>, Si
         // The kinds' icons are one group; what a card's or a line's look
         // means (external, several instances, a kind of message) starts a
         // row of its own, so it never reads as one more kind.
-        let new_group = previous.is_some_and(|p| matches!(p, Swatch::Kind(_)))
-            && !matches!(swatch, Swatch::Kind(_));
+        let group = |s: Swatch| match s {
+            Swatch::Kind(_) => 0,
+            Swatch::Mark(_) => 2,
+            _ => 1,
+        };
+        let new_group = previous.is_some_and(|p| group(p) != group(swatch));
         if x > 0.0 && (x + w > limit || new_group) {
             x = 0.0;
             y += row_height + SPACING_LEGEND_ROW;

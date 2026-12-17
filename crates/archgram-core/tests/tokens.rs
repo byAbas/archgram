@@ -30,3 +30,20 @@ fn text_reads_at_4_5_to_1_and_lines_at_3_to_1() {
         );
     }
 }
+
+/// A diff's marks are circles and lines: 3:1 against the card and the
+/// canvas they are drawn on (DESIGN.md, Colors), and against the sign
+/// inside them, which is in the card's colour.
+#[test]
+fn a_mark_stands_out_at_3_to_1() {
+    use archgram_core::color::contrast;
+    for t in THEMES {
+        let c = &t.colors;
+        for mark in [c.mark_added, c.mark_removed, c.mark_changed] {
+            for ground in [c.card, c.canvas, c.badge] {
+                let ratio = contrast(mark, ground);
+                assert!(ratio >= 3.0, "{} {mark} on {ground}: {ratio}", t.theme);
+            }
+        }
+    }
+}

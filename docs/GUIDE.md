@@ -50,6 +50,16 @@ parts the reader need not tell apart, leave out what no question needs.
 Split a drawing only when the user asks, and remove a drawing a split or
 a rename replaces.
 
+## What an update changed
+
+Before you change an architecture spec that is already there, copy it to
+`.archgram/diff/old/`, under its own name. Once the new one passes
+`check` and is drawn with `--preview`, which keeps `.archgram/` out of
+git, run `archgram diff <the copy> <the spec> -o
+.archgram/diff/<name>.svg`, and open that drawing too. What changed, in
+the report, is what it printed, no more and no less; why is yours to
+say. A first drawing and a sequence have nothing to compare.
+
 ## The critique
 
 Look at both previews as the reader will, fix what you find in the spec,
@@ -70,8 +80,9 @@ Then open the drawing once with the system's viewer: `open` on macOS,
 
 About ten lines: each drawing's path and what it shows; that `check`
 passes, with its count; where the code and a document disagree; what
-changed after looking; what was left out and why, and any limit still
-over, with its number. Edit a README, or commit, only when asked.
+changed after looking; on an update, what `diff` printed; what was left
+out and why, and any limit still over, with its number. Edit a README,
+or commit, only when asked.
 
 ## Colours
 

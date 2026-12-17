@@ -2,7 +2,7 @@
 
 | Field   | Value      |
 |---------|------------|
-| Version | 0.4        |
+| Version | 0.5        |
 | Date    | 2026-12-17 |
 | Status  | Draft      |
 | Release | 0.14       |
@@ -254,21 +254,22 @@ layout is computed and a change moves it (Evidence).
     it would be out of date after the next change, and one more file to
     commit or remove.
 
+11. **The light theme's green is a deeper one**, `green-deep` in the
+    palette, for the marks alone: the palette's own held 3.00 against the
+    canvas, at the limit for a line. A test holds every mark to 3:1
+    against the card, the badge and the canvas.
+12. **A stretch lines share takes the colour of a line that stays**, when
+    one does, else added, else changed, so a trunk still in use never
+    reads as removed. Each marked line's sign sits past it, where the
+    line is alone.
+13. **A removed frame another took the place of is in the list alone.**
+    It holds nothing in the drawing of both, so it has no box.
+
 ## Open questions
 
-- The green of the light theme: the palette's holds 3.11 against the
-  card and 3.00 against the canvas, at the limit for a line. The marks'
-  colour roles and their values are set in the tokens as the feature is
-  built, and may need a darker green there.
-- Where an added and a removed line leave one card, they share a trunk
-  (DESIGN.md, Components: Connector), which took the colour of the line
-  drawn last in the samples. Whether a marked line keeps a port of its
-  own.
 - Whether a sign reads where the drawing is shown smaller: its circle is
   16 px, about 11 px in a README that shows a 1,300 px drawing at
   880 px. Not checked.
-- Whether a long label still fits a narrow frame once its mark stands
-  before it, since a mark takes no room from the layout. Not checked.
 - What the skill does with an archgram that has no `diff`, a project's
   own older one: the proposal is that it reports from its notes, as
   today.
@@ -288,3 +289,4 @@ layout is computed and a change moves it (Evidence).
 | 0.2     | 2026-11-14 | The marks are decided, from three samples in `design-system/samples/diff/`: a sign in a filled circle on a card's top edge and on a line, in green, red or amber, repeated by the card's border and the line; a removed card's title struck through. Open: the light theme's green, a trunk shared by an added and a removed line, the sign's size where the drawing is shown smaller, a frame's mark. The `archgram` skill uses `diff` on an update, and its report of what changed is the command's; where it writes the drawing and what it does with an older archgram are open. |
 | 0.3     | 2026-11-14 | A difference exits 0: the command's exit codes are archgram's own, 1 for a problem in a spec and 2 for a file or a wrong use; a flag that makes a difference fail is not in this. When nothing differs the command says so and still writes the drawing, with no mark. |
 | 0.4     | 2026-12-17 | For 0.14: a frame carries its mark before its label, its border in the mark's colour; a frame added or removed around kept nodes is one mark; a changed title or description is in the list alone; `--json` prints the changes for a script; the skill writes its diff under `.archgram/diff/`. |
+| 0.5     | 2026-12-17 | Built. The light theme's marks take a deeper green; a shared stretch takes the colour of a line that stays; a frame another replaced is in the list alone; a frame's name always has room beside its mark, since its frame is at least twice its padding wider. |

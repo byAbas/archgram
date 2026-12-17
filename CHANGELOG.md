@@ -8,6 +8,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `archgram diff <old spec> <new spec> -o <file.svg>` draws two
+  architecture specs as one diagram, with what the change added, removed
+  and changed marked by a sign and a colour, and prints the same changes
+  as text, or as JSON with `--json` (docs/features/diff.md). On an
+  update, the `draw-architecture-diagram` skill reports from it.
 - `archgram build --check` writes nothing and fails, with exit code 1,
   when the drawing already there is not the one the same command would
   write, or there is none: CI finds a spec that changed without its

@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1258 569.4" width="1258" height="569.4" role="img" aria-labelledby="title desc">
+  <title id="title">linkshort</title>
+  <desc id="desc">The API creates short links and redirects. A redirect reads the URL from the Redis cache, falls back to Postgres on a miss, adds the click to a Redis stream and returns. A worker drains the stream in batches and adds the counts to Postgres, where the stats route reads them. Changes: changed Link cache, label from URL cache to Link cache; removed Worker; changed links, frame from none to data; added Click stats; added the boundary Data platform; removed the line from Click stream to Worker; removed the line from Worker to links; added the line from Click stream to Click stats; added the line from API to Click stats.</desc>
+  <style>
+    :root { --badge: #f1f1f1; --canvas: #fbfbfb; --card: #ffffff; --card-edge: #d4d4d4; --connector: #8f8f8f; --frame: #8f8f8f; --icon-ai: #1f1f1f; --icon-build: #1f1f1f; --icon-client: #1f1f1f; --icon-core: #1f1f1f; --mark-added: #2c7a57; --mark-changed: #9a5b17; --mark-removed: #880d1e; --text: #1f1f1f; --text-muted: #646464; }
+    @media (prefers-color-scheme: dark) { :root { --badge: #252525; --canvas: #111111; --card: #191919; --card-edge: #353535; --connector: #707070; --frame: #707070; --icon-ai: #ededed; --icon-build: #ededed; --icon-client: #ededed; --icon-core: #ededed; --mark-added: #34d399; --mark-changed: #cf9d62; --mark-removed: #ea7b8a; --text: #ededed; --text-muted: #a8a8a8; } }
+    @font-face { font-family: "archgram-geist"; font-weight: 400; src: url(data:font/ttf;base64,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AHUAbABhAHIAMQAuADgAMAAwADsAVgBSAEMATAA7AEcAZQBpAHMAdAAtAFIAZQBnAHUAbABhAHIARwBlAGkAcwB0ACAAUgBlAGcAdQBsAGEAcgBWAGUAcgBzAGkAbwBuACAAMQAuADgAMAAwADsAIAB0AHQAZgBhAHUAdABvAGgAaQBuAHQAIAAoAHYAMQAuADgALgA0AC4AMQA2AC0AZQBiADYANAApAEcAZQBpAHMAdAAtAFIAZQBnAHUAbABhAHIAVABoAGkAcwAgAEYAbwBuAHQAIABTAG8AZgB0AHcAYQByAGUAIABpAHMAIABsAGkAYwBlAG4AcwBlAGQAIAB1AG4AZABlAHIAIAB0AGgAZQAgAFMASQBMACAATwBwAGUAbgAgAEYAbwBuAHQAIABMAGkAYwBlAG4AcwBlACwAIABWAGUAcgBzAGkAbwBuACAAMQAuADEALgAgAFQAaABpAHMAIABsAGkAYwBlAG4AcwBlACAAaQBzACAAYQB2AGEAaQBsAGEAYgBsAGUAIAB3AGkAdABoACAAYQAgAEYAQQBRACAAYQB0ADoAIABoAHQAdABwAHMAOgAvAC8AbwBwAGUAbgBmAG8AbgB0AGwAaQBjAGUAbgBzAGUALgBvAHIAZwBoAHQAdABwAHMAOgAvAC8AbwBwAGUAbgBmAG8AbgB0AGwAaQBjAGUAbgBzAGUALgBvAHIAZwAAAAMAAAAAAAD/nAAyAAAAAAAAAAAAAAAAAAAAAAAAAAA=) format("truetype"); }
+    @font-face { font-family: "archgram-geist"; font-weight: 500; src: url(data:font/ttf;base64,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APMAAAKxABQCyQAsAr0AVgJhAFYCUwBWARgAVgJHAFYDegBWAu8ALAKRAFYCqABWAo4ANgI4AAwCsAAUA8gAJgI1ACoCMwAqAkAAKgJPAEsBAABJAmEASwEaAEsDdQBLAk8ASwJMACoBigBLAhkAKgGaADIBAABLAAAAKgAAAAAAAABUAAAAVAAAAIgAAADoAAABIAAAAUwAAAF4AAABkAAAAbAAAAHoAAACRAAAAoQAAALgAAADbAAAA5AAAAO8AAAD+AAABHwAAATYAAAFQAAABYAAAAWYAAAFyAAABfAAAAZUAAAGmAAABvAAAAckAAAHpAAAB+AAAAf4AAAIFAABAAAAIAByABAAVwAFAAIAKgBXAI0AAACNDgwABAABAAAACwCKAAMAAQQJAAAAngAAAAMAAQQJAAEAGACeAAMAAQQJAAIADgC2AAMAAQQJAAMALgDEAAMAAQQJAAQAGADyAAMAAQQJAAUAVgEKAAMAAQQJAAYAGAFgAAMAAQQJAA0BIgF4AAMAAQQJAA4ANgKaAAMAAQQJABAACgLQAAMAAQQJABEADALaAEMAbwBwAHkAcgBpAGcAaAB0ACAAMgAwADIANAAgAFQAaABlACAARwBlAGkAcwB0ACAAUAByAG8AagBlAGMAdAAgAEEAdQB0AGgAbwByAHMAIAAoAGgAdAB0AHAAcwA6AC8ALwBnAGkAdABoAHUAYgAuAGMAbwBtAC8AdgBlAHIAYwBlAGwALwBnAGUAaQBzAHQALQBmAG8AbgB0ACkARwBlAGkAcwB0ACAATQBlAGQAaQB1AG0AUgBlAGcAdQBsAGEAcgAxAC4AOAAwADAAOwBWAFIAQwBMADsARwBlAGkAcwB0AC0ATQBlAGQAaQB1AG0ARwBlAGkAcwB0ACAATQBlAGQAaQB1AG0AVgBlAHIAcwBpAG8AbgAgADEALgA4ADAAMAA7ACAAdAB0AGYAYQB1AHQAbwBoAGkAbgB0ACAAKAB2ADEALgA4AC4ANAAuADEANgAtAGUAYgA2ADQAKQBHAGUAaQBzAHQALQBNAGUAZABpAHUAbQBUAGgAaQBzACAARgBvAG4AdAAgAFMAbwBmAHQAdwBhAHIAZQAgAGkAcwAgAGwAaQBjAGUAbgBzAGUAZAAgAHUAbgBkAGUAcgAgAHQAaABlACAAUwBJAEwAIABPAHAAZQBuACAARgBvAG4AdAAgAEwAaQBjAGUAbgBzAGUALAAgAFYAZQByAHMAaQBvAG4AIAAxAC4AMQAuACAAVABoAGkAcwAgAGwAaQBjAGUAbgBzAGUAIABpAHMAIABhAHYAYQBpAGwAYQBiAGwAZQAgAHcAaQB0AGgAIABhACAARgBBAFEAIABhAHQAOgAgAGgAdAB0AHAAcwA6AC8ALwBvAHAAZQBuAGYAbwBuAHQAbABpAGMAZQBuAHMAZQAuAG8AcgBnAGgAdAB0AHAAcwA6AC8ALwBvAHAAZQBuAGYAbwBuAHQAbABpAGMAZQBuAHMAZQAuAG8AcgBnAEcAZQBpAHMAdABNAGUAZABpAHUAbQADAAAAAAAA/5wAMgAAAAAAAAAAAAAAAAAAAAAAAAAA) format("truetype"); }
+    @font-face { font-family: "archgram-geist"; font-weight: 600; src: url(data:font/ttf;base64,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AHIAcwBpAG8AbgAgADEALgA4ADAAMAA7ACAAdAB0AGYAYQB1AHQAbwBoAGkAbgB0ACAAKAB2ADEALgA4AC4ANAAuADEANgAtAGUAYgA2ADQAKQBHAGUAaQBzAHQALQBTAGUAbQBpAEIAbwBsAGQAVABoAGkAcwAgAEYAbwBuAHQAIABTAG8AZgB0AHcAYQByAGUAIABpAHMAIABsAGkAYwBlAG4AcwBlAGQAIAB1AG4AZABlAHIAIAB0AGgAZQAgAFMASQBMACAATwBwAGUAbgAgAEYAbwBuAHQAIABMAGkAYwBlAG4AcwBlACwAIABWAGUAcgBzAGkAbwBuACAAMQAuADEALgAgAFQAaABpAHMAIABsAGkAYwBlAG4AcwBlACAAaQBzACAAYQB2AGEAaQBsAGEAYgBsAGUAIAB3AGkAdABoACAAYQAgAEYAQQBRACAAYQB0ADoAIABoAHQAdABwAHMAOgAvAC8AbwBwAGUAbgBmAG8AbgB0AGwAaQBjAGUAbgBzAGUALgBvAHIAZwBoAHQAdABwAHMAOgAvAC8AbwBwAGUAbgBmAG8AbgB0AGwAaQBjAGUAbgBzAGUALgBvAHIAZwBHAGUAaQBzAHQAUwBlAG0AaQBCAG8AbABkAAMAAAAAAAD/nAAyAAAAAAAAAAAAAAAAAAAAAAAAAAA=) format("truetype"); }
+    text { font-family: "archgram-geist", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-kerning: none; }
+    .title { font-size: 14px; font-weight: 500; fill: var(--text); }
+    .heading-title { font-size: 18px; font-weight: 600; fill: var(--text); }
+    .sub { font-size: 12px; font-weight: 400; fill: var(--text-muted); }
+    .canvas { fill: var(--canvas); }
+    .card { fill: var(--card); stroke: var(--card-edge); stroke-width: 1; }
+    .card.external { fill: var(--badge); stroke: var(--connector); }
+    .badge { fill: var(--badge); }
+    .badge.external { fill: var(--card); }
+    .logo { fill: var(--text-muted); }
+    .logo-icon.core { fill: var(--icon-core); }
+    .logo-icon.ai { fill: var(--icon-ai); }
+    .logo-icon.build { fill: var(--icon-build); }
+    .logo-icon.client { fill: var(--icon-client); }
+    .logo-chip { fill: var(--card); stroke: var(--card-edge); stroke-width: 1; }
+    .frame { fill: none; stroke: var(--frame); stroke-width: 1.1; stroke-dasharray: 6 5; }
+    .frame-label { font-size: 11px; font-weight: 500; letter-spacing: 0.88px; fill: var(--text-muted); }
+    .label-patch { fill: var(--canvas); }
+    .edge { fill: none; stroke: var(--connector); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .edge.dashed { stroke-dasharray: 4 4; }
+    .arrowhead { fill: none; stroke: var(--connector); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .icon { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .icon.core { stroke: var(--icon-core); }
+    .icon.ai { stroke: var(--icon-ai); }
+    .icon.build { stroke: var(--icon-build); }
+    .icon.client { stroke: var(--icon-client); }
+    .credit-line { opacity: 0.6; }
+    .credit { font-size: 12px; font-weight: 400; fill: var(--connector); }
+    .credit-mark { fill: var(--connector); }
+    .credit-glyph { fill: none; stroke: var(--canvas); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
+    .legend-text { font-size: 12px; font-weight: 400; fill: var(--text-muted); }
+    .card.added { stroke: var(--mark-added); stroke-width: 1.5; }
+    .frame.added { stroke: var(--mark-added); stroke-width: 1.5; }
+    .edge.added { stroke: var(--mark-added); }
+    .arrowhead.added { stroke: var(--mark-added); }
+    .mark.added { fill: var(--mark-added); }
+    .card.removed { stroke: var(--mark-removed); stroke-width: 1.5; }
+    .frame.removed { stroke: var(--mark-removed); stroke-width: 1.5; }
+    .edge.removed { stroke: var(--mark-removed); }
+    .arrowhead.removed { stroke: var(--mark-removed); }
+    .mark.removed { fill: var(--mark-removed); }
+    .card.changed { stroke: var(--mark-changed); stroke-width: 1.5; }
+    .frame.changed { stroke: var(--mark-changed); stroke-width: 1.5; }
+    .edge.changed { stroke: var(--mark-changed); }
+    .arrowhead.changed { stroke: var(--mark-changed); }
+    .mark.changed { fill: var(--mark-changed); }
+    .mark-ring { fill: var(--canvas); }
+    .mark-sign { fill: none; stroke: var(--card); stroke-width: 1.6; stroke-linecap: round; }
+    .struck { stroke: var(--text); stroke-width: 1.5; }
+    .struck.name { stroke: var(--text-muted); }
+  </style>
+  <rect class="canvas" width="1258" height="569.4" rx="16"/>
+  <defs><marker id="arrow" viewBox="0 0 7 12" refX="7" refY="6" markerWidth="7" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse" overflow="visible"><path class="arrowhead" d="M0 0L7 6L0 12"/></marker></defs>
+  <text class="heading-title" x="24.5" y="41.19">Architecture diagram of linkshort</text>
+  <g transform="translate(0 62)">
+    <g class="frames">
+      <rect class="frame" x="493.5" y="24.5" width="228" height="200" rx="14"/>
+      <rect class="frame added" x="770.5" y="156.5" width="464" height="177" rx="14"/>
+    </g>
+    <g class="edges">
+      <path class="edge removed" d="M699 94 L789 94"/>
+      <path class="arrowhead removed" d="M782 100L789 94L782 88"/>
+      <path class="edge removed" d="M976 94 L985 94 A9 9 0 0 1 994 103 L994 255.5 A15.5 15.5 0 0 0 1009.5 271 L1025 271"/>
+      <path class="arrowhead removed" d="M1018 277L1025 271L1018 265"/>
+      <path class="edge added" d="M699 94 L721 94 A16 16 0 0 1 737 110 L737 208 A16 16 0 0 0 753 224 L789 224"/>
+      <path class="arrowhead added" d="M782 230L789 224L782 218"/>
+      <path class="edge added" d="M444 205 L444 205 C460 205 460 236 476 236 L789 236"/>
+      <path class="arrowhead added" d="M782 242L789 236L782 230"/>
+      <path class="edge" d="M208 205 L257 205" marker-end="url(#arrow)"/>
+      <path class="edge" d="M444 205 L444 205 C460 205 460 174 476 174 L512 174" marker-end="url(#arrow)"/>
+      <path class="edge dashed" d="M444 205 L452 205 A8 8 0 0 1 460 213 L460 267 A16 16 0 0 0 476 283 L1025 283" marker-end="url(#arrow)"/>
+      <rect class="label-patch" x="852.8" y="275.8" width="62.39" height="14.4" rx="5"/>
+      <text class="sub" x="884" y="287.26" text-anchor="middle">on a miss</text>
+      <path class="edge" d="M444 205 L452 205 A8 8 0 0 0 460 197 L460 110 A16 16 0 0 1 476 94 L512 94" marker-end="url(#arrow)"/>
+    </g>
+    <rect class="label-patch" x="510" y="38.9" width="47.56" height="13.2"/>
+    <text class="frame-label" x="515.5" y="49.41">REDIS</text>
+    <rect class="label-patch" x="807" y="170.9" width="113.77" height="13.2"/>
+    <text class="frame-label" x="812.5" y="181.41">DATA PLATFORM</text>
+    <circle class="mark-ring" cx="800.5" cy="177.5" r="11"/>
+    <circle class="mark added" cx="800.5" cy="177.5" r="8"/>
+    <path class="mark-sign" d="M797 177.5H804M800.5 174V181"/>
+    <g data-node="browser">
+      <rect class="card" x="24.5" y="177.5" width="184" height="56" rx="10"/>
+      <rect class="badge" x="34.5" y="187.5" width="36" height="36" rx="8"/>
+      <g class="icon client" transform="translate(40.5 193.5)" stroke-width="1.7"><path d="M3.5 9l17 0"/><path d="M11.75 5.81V6M12 6c0 .14-.11.25-.25.25-.14 0-.25-.11-.25-.25 0-.14.11-.25.25-.25.14 0 .25.11.25.25z"/><path d="M8.75 5.81V6M9 6c0 .14-.11.25-.25.25-.14 0-.25-.11-.25-.25 0-.14.11-.25.25-.25.14 0 .25.11.25.25z"/><path d="M5.75 5.81V6M6 6c0 .14-.11.25-.25.25-.14 0-.25-.11-.25-.25 0-.14.11-.25.25-.25.14 0 .25.11.25.25z"/><path d="M3 12C3 7.76 3 5.64 4.32 4.32 5.64 3 7.76 3 12 3c4.24 0 6.36 0 7.68 1.32C21 5.64 21 7.76 21 12c0 4.24 0 6.36-1.32 7.68C18.36 21 16.24 21 12 21c-4.24 0-6.36 0-7.68-1.32C3 18.36 3 16.24 3 12z"/></g>
+      <text class="title" x="80.5" y="203.27">Visitor</text>
+      <text class="sub" x="80.5" y="218.16">Browser</text>
+    </g>
+    <g data-node="api">
+      <rect class="card" x="260.5" y="177.5" width="184" height="56" rx="10"/>
+      <rect class="badge" x="270.5" y="187.5" width="36" height="36" rx="8"/>
+      <g class="icon core" transform="translate(276.5 193.5)" stroke-width="1.7"><path d="M2.5 12c0-4.48 0-6.72 1.39-8.11C5.28 2.5 7.52 2.5 12 2.5c4.48 0 6.72 0 8.11 1.39C21.5 5.28 21.5 7.52 21.5 12c0 4.48 0 6.72-1.39 8.11C18.72 21.5 16.48 21.5 12 21.5c-4.48 0-6.72 0-8.11-1.39C2.5 18.72 2.5 16.48 2.5 12z"/><path d="M9.5 9.5L7.97 10.82C7.32 11.38 7 11.65 7 12c0 .35.32.62.97 1.18L9.5 14.5"/><path d="M14.5 9.5l1.53 1.32c.65.56.97.83.97 1.18 0 .35-.32.62-.97 1.18L14.5 14.5"/></g>
+      <text class="title" x="316.5" y="203.27">API</text>
+      <text class="sub" x="316.5" y="218.16">Service</text>
+    </g>
+    <g data-node="cache">
+      <rect class="card changed" x="515.5" y="146.5" width="184" height="56" rx="10"/>
+      <rect class="badge" x="525.5" y="156.5" width="36" height="36" rx="8"/>
+      <g class="icon core" transform="translate(531.5 162.5)" stroke-width="1.7"><path d="M5.23 11.33l6.99-8.98c.55-.71 1.58-.27 1.58.67V9.97c0 .56.4 1.02.9 1.02h3.4c.77 0 1.19 1.02.67 1.68l-6.99 8.98c-.55.71-1.58.27-1.58-.67V14.03c0-.56-.4-1.01-.9-1.01H5.9c-.77 0-1.19-1.03-.67-1.69z"/></g>
+      <text class="title" x="571.5" y="172.27">Link cache</text>
+      <text class="sub" x="571.5" y="187.16">Cache</text>
+      <circle class="mark changed" cx="535.5" cy="146.5" r="8"/>
+      <path class="mark-sign" d="M531.5 147.5C533 144 534.5 144 535.5 146.5S538 149 539.5 145.5"/>
+    </g>
+    <g data-node="clicks">
+      <rect class="card" x="515.5" y="66.5" width="184" height="56" rx="10"/>
+      <rect class="badge" x="525.5" y="76.5" width="36" height="36" rx="8"/>
+      <g class="icon core" transform="translate(531.5 82.5)" stroke-width="1.7"><path d="M18 18H6c-.94 0-1.41 0-1.71-.29C4 17.41 4 16.94 4 16c0-.94 0-1.41.29-1.71C4.59 14 5.06 14 6 14H18c.94 0 1.41 0 1.71.29.29.3.29.77.29 1.71 0 .94 0 1.41-.29 1.71-.3.29-.77.29-1.71.29z"/><path d="M4 10H20"/><path d="M4 6H20"/></g>
+      <text class="title" x="571.5" y="92.27">Click stream</text>
+      <text class="sub" x="571.5" y="107.16">Queue</text>
+    </g>
+    <g data-node="worker">
+      <rect class="card removed" x="792.5" y="66.5" width="184" height="56" rx="10"/>
+      <rect class="badge" x="802.5" y="76.5" width="36" height="36" rx="8"/>
+      <g class="icon core" transform="translate(808.5 82.5)" stroke-width="1.7"><path d="M2.5 12c0-4.48 0-6.72 1.39-8.11C5.28 2.5 7.52 2.5 12 2.5c4.48 0 6.72 0 8.11 1.39C21.5 5.28 21.5 7.52 21.5 12c0 4.48 0 6.72-1.39 8.11C18.72 21.5 16.48 21.5 12 21.5c-4.48 0-6.72 0-8.11-1.39C2.5 18.72 2.5 16.48 2.5 12z"/><path d="M9.5 9.5L7.97 10.82C7.32 11.38 7 11.65 7 12c0 .35.32.62.97 1.18L9.5 14.5"/><path d="M14.5 9.5l1.53 1.32c.65.56.97.83.97 1.18 0 .35-.32.62-.97 1.18L14.5 14.5"/></g>
+      <text class="title" x="848.5" y="92.27">Worker</text>
+      <text class="sub" x="848.5" y="107.16">Service</text>
+      <path class="struck" d="M848.5 88.07H897.91"/>
+      <circle class="mark removed" cx="812.5" cy="66.5" r="8"/>
+      <path class="mark-sign" d="M809 66.5H816"/>
+    </g>
+    <g data-node="postgres">
+      <rect class="card" x="1028.5" y="255.5" width="184" height="56" rx="10"/>
+      <rect class="badge" x="1038.5" y="265.5" width="36" height="36" rx="8"/>
+      <g class="icon core" transform="translate(1044.5 271.5)" stroke-width="1.7"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M7 10.84c.6.18 1.27.33 2 .44"/><path d="M20 12c0 1.66-3.58 3-8 3-4.42 0-8-1.34-8-3"/><path d="M7 17.84c.6.18 1.27.33 2 .44"/><path d="M20 5V19c0 1.66-3.58 3-8 3-4.42 0-8-1.34-8-3V5"/></g>
+      <text class="title" x="1084.5" y="281.27">links</text>
+      <text class="sub" x="1084.5" y="296.16">Database</text>
+    </g>
+    <g data-node="clickhouse">
+      <rect class="card added" x="792.5" y="208.5" width="184" height="56" rx="10"/>
+      <rect class="badge" x="802.5" y="218.5" width="36" height="36" rx="8"/>
+      <g class="icon core" transform="translate(808.5 224.5)" stroke-width="1.7"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M7 10.84c.6.18 1.27.33 2 .44"/><path d="M20 12c0 1.66-3.58 3-8 3-4.42 0-8-1.34-8-3"/><path d="M7 17.84c.6.18 1.27.33 2 .44"/><path d="M20 5V19c0 1.66-3.58 3-8 3-4.42 0-8-1.34-8-3V5"/></g>
+      <text class="title" x="848.5" y="234.27">Click stats</text>
+      <text class="sub" x="848.5" y="249.16">Database</text>
+      <circle class="mark added" cx="812.5" cy="208.5" r="8"/>
+      <path class="mark-sign" d="M809 208.5H816M812.5 205V212"/>
+    </g>
+    <g class="marks">
+      <circle class="mark-ring" cx="740.5" cy="94" r="11"/>
+      <circle class="mark removed" cx="740.5" cy="94" r="8"/>
+      <path class="mark-sign" d="M737 94H744"/>
+      <circle class="mark-ring" cx="994" cy="179.25" r="11"/>
+      <circle class="mark removed" cx="994" cy="179.25" r="8"/>
+      <path class="mark-sign" d="M990.5 179.25H997.5"/>
+      <circle class="mark-ring" cx="737" cy="159" r="11"/>
+      <circle class="mark added" cx="737" cy="159" r="8"/>
+      <path class="mark-sign" d="M733.5 159H740.5M737 155.5V162.5"/>
+      <circle class="mark-ring" cx="629" cy="236" r="11"/>
+      <circle class="mark added" cx="629" cy="236" r="8"/>
+      <path class="mark-sign" d="M625.5 236H632.5M629 232.5V239.5"/>
+    </g>
+    <g class="legend">
+      <g class="icon client" transform="translate(24.5 373.5) scale(0.67)" stroke-width="2.55"><path d="M3.5 9l17 0"/><path d="M11.75 5.81V6M12 6c0 .14-.11.25-.25.25-.14 0-.25-.11-.25-.25 0-.14.11-.25.25-.25.14 0 .25.11.25.25z"/><path d="M8.75 5.81V6M9 6c0 .14-.11.25-.25.25-.14 0-.25-.11-.25-.25 0-.14.11-.25.25-.25.14 0 .25.11.25.25z"/><path d="M5.75 5.81V6M6 6c0 .14-.11.25-.25.25-.14 0-.25-.11-.25-.25 0-.14.11-.25.25-.25.14 0 .25.11.25.25z"/><path d="M3 12C3 7.76 3 5.64 4.32 4.32 5.64 3 7.76 3 12 3c4.24 0 6.36 0 7.68 1.32C21 5.64 21 7.76 21 12c0 4.24 0 6.36-1.32 7.68C18.36 21 16.24 21 12 21c-4.24 0-6.36 0-7.68-1.32C3 18.36 3 16.24 3 12z"/></g>
+      <text class="legend-text" x="48.5" y="385.76">Browser</text>
+      <g class="icon core" transform="translate(115.43 373.5) scale(0.67)" stroke-width="2.55"><path d="M2.5 12c0-4.48 0-6.72 1.39-8.11C5.28 2.5 7.52 2.5 12 2.5c4.48 0 6.72 0 8.11 1.39C21.5 5.28 21.5 7.52 21.5 12c0 4.48 0 6.72-1.39 8.11C18.72 21.5 16.48 21.5 12 21.5c-4.48 0-6.72 0-8.11-1.39C2.5 18.72 2.5 16.48 2.5 12z"/><path d="M9.5 9.5L7.97 10.82C7.32 11.38 7 11.65 7 12c0 .35.32.62.97 1.18L9.5 14.5"/><path d="M14.5 9.5l1.53 1.32c.65.56.97.83.97 1.18 0 .35-.32.62-.97 1.18L14.5 14.5"/></g>
+      <text class="legend-text" x="139.43" y="385.76">Service</text>
+      <g class="icon core" transform="translate(201.04 373.5) scale(0.67)" stroke-width="2.55"><path d="M5.23 11.33l6.99-8.98c.55-.71 1.58-.27 1.58.67V9.97c0 .56.4 1.02.9 1.02h3.4c.77 0 1.19 1.02.67 1.68l-6.99 8.98c-.55.71-1.58.27-1.58-.67V14.03c0-.56-.4-1.01-.9-1.01H5.9c-.77 0-1.19-1.03-.67-1.69z"/></g>
+      <text class="legend-text" x="225.04" y="385.76">Cache</text>
+      <g class="icon core" transform="translate(280.34 373.5) scale(0.67)" stroke-width="2.55"><path d="M18 18H6c-.94 0-1.41 0-1.71-.29C4 17.41 4 16.94 4 16c0-.94 0-1.41.29-1.71C4.59 14 5.06 14 6 14H18c.94 0 1.41 0 1.71.29.29.3.29.77.29 1.71 0 .94 0 1.41-.29 1.71-.3.29-.77.29-1.71.29z"/><path d="M4 10H20"/><path d="M4 6H20"/></g>
+      <text class="legend-text" x="304.34" y="385.76">Queue</text>
+      <g class="icon core" transform="translate(360.4 373.5) scale(0.67)" stroke-width="2.55"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M7 10.84c.6.18 1.27.33 2 .44"/><path d="M20 12c0 1.66-3.58 3-8 3-4.42 0-8-1.34-8-3"/><path d="M7 17.84c.6.18 1.27.33 2 .44"/><path d="M20 5V19c0 1.66-3.58 3-8 3-4.42 0-8-1.34-8-3V5"/></g>
+      <text class="legend-text" x="384.4" y="385.76">Database</text>
+      <rect class="frame" x="24.5" y="401.5" width="18" height="12" rx="3"/>
+      <text class="legend-text" x="50.5" y="411.76">Boundary</text>
+      <path class="edge dashed" d="M124.15 407.5H142.15"/>
+      <text class="legend-text" x="150.15" y="411.76">Taken only sometimes</text>
+      <circle class="mark added" cx="32.5" cy="433.5" r="8"/>
+      <path class="mark-sign" d="M29 433.5H36M32.5 430V437"/>
+      <text class="legend-text" x="48.5" y="437.76">Added</text>
+      <circle class="mark removed" cx="112.67" cy="433.5" r="8"/>
+      <path class="mark-sign" d="M109.17 433.5H116.17"/>
+      <text class="legend-text" x="128.67" y="437.76">Removed</text>
+      <circle class="mark changed" cx="209.17" cy="433.5" r="8"/>
+      <path class="mark-sign" d="M205.17 434.5C206.67 431 208.17 431 209.17 433.5S211.67 436 213.17 432.5"/>
+      <text class="legend-text" x="225.17" y="437.76">Changed</text>
+    </g>
+    <g class="credit-line">
+      <text class="credit" x="1149.42" y="480.96">by</text>
+      <path class="credit-mark" transform="translate(1166 470.7) scale(0.19)" d="M15 0H49A15 15 0 0 1 64 15V49A15 15 0 0 1 49 64H15A15 15 0 0 1 0 49V15A15 15 0 0 1 15 0Z"/>
+      <path class="credit-glyph" transform="translate(1166 470.7) scale(0.19)" d="M16 19.5H31A9 9 0 0 1 40 28.5V43.5M32 36.5L40 44.5L48 36.5"/>
+      <text class="credit" x="1181" y="480.96">archgram</text>
+    </g>
+  </g>
+</svg>

@@ -126,6 +126,19 @@ the same and still draws.
 npx archgram check docs/diagrams/linkshort.archgram.yaml
 ```
 
+### `archgram diff <old spec> <new spec> -o <file.svg>`
+
+Draws what a change did to the architecture: both specs as one diagram,
+each part added, removed or changed marked with `+`, `−` or `~` and its
+colour. It prints the same changes, one on a line, or as JSON alone with
+`--json`. Architecture specs only. A difference is not a failure: it
+exits 0 once it has drawn.
+
+```sh
+git show main:docs/diagrams/linkshort.archgram.yaml > /tmp/old.archgram.yaml
+npx archgram diff /tmp/old.archgram.yaml docs/diagrams/linkshort.archgram.yaml -o diff.svg
+```
+
 ### `archgram spec`
 
 Prints the spec format this archgram reads: every field, node kind and

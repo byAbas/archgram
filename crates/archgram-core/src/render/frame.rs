@@ -2,15 +2,16 @@
 //! box in `color.frame` with no fill, and its name in capitals at its top
 //! left, on a patch of canvas so an edge passing under it does not cut it.
 
+use crate::diff::Change;
 use crate::font::baseline_in_line;
 use crate::geometry::Rect;
 use crate::render::scene::{Anchor, Item};
 use crate::tokens::{ROUNDED_FRAME, TYPOGRAPHY_FRAME_LABEL};
 
-/// A frame's box.
-pub fn frame(r: Rect) -> Item {
+/// A frame's box, in its mark's colour when a diff gives it one.
+pub fn frame(r: Rect, mark: Option<Change>) -> Item {
     Item::Rect {
-        class: "frame".into(),
+        class: mark.map_or_else(|| "frame".into(), |c| format!("frame {}", c.name())),
         x: r.x,
         y: r.y,
         w: r.w,

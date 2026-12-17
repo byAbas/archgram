@@ -136,6 +136,17 @@
           "hex": "#45a378"
         }
       },
+      "green-deep": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1725,
+            0.4784,
+            0.3412
+          ],
+          "hex": "#2c7a57"
+        }
+      },
       "red": {
         "$value": {
           "colorSpace": "srgb",

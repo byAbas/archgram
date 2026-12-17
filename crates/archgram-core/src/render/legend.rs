@@ -67,6 +67,13 @@ pub fn legend(entries: &[Entry], flow_lines: &[FlowLine]) -> Option<Item> {
                     items.push(rect("card", b.x + step * d, b.y + (2.0 - step) * d, w, h));
                 }
             }
+            Swatch::Mark(change) => items.extend(crate::render::mark::sign(
+                change,
+                crate::geometry::Point {
+                    x: b.centre_x(),
+                    y: b.centre_y(),
+                },
+            )),
             Swatch::Call | Swatch::Send | Swatch::Reply | Swatch::Refused => {
                 let kind = match e.swatch {
                     Swatch::Call => "call",

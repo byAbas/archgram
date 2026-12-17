@@ -461,5 +461,57 @@
       "$value": "{label.pill-pad-x}",
       "$description": "The room inside a sequence fragment's pill on either side of its words, as a label's pill."
     }
+  },
+  "mark": {
+    "$type": "dimension",
+    "size": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$description": "The circle a diff's sign sits in, across."
+    },
+    "ring": {
+      "$value": {
+        "value": 22,
+        "unit": "px"
+      },
+      "$description": "The patch of canvas round a mark's circle on a line or by a frame's name, across."
+    },
+    "inset": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      },
+      "$description": "From a card's left edge to the centre of the mark on its top edge, past the card's rounded corner."
+    },
+    "gap": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$description": "Between a frame's mark and its name. With mark.size it is less than spacing.frame-padding, so the name stays inside its frame."
+    },
+    "arm": {
+      "$value": {
+        "value": 3.5,
+        "unit": "px"
+      },
+      "$description": "Half the length of a sign's stroke."
+    },
+    "sign": {
+      "$value": {
+        "value": 1.6,
+        "unit": "px"
+      },
+      "$description": "The stroke of a sign."
+    },
+    "border": {
+      "$value": {
+        "value": 1.5,
+        "unit": "px"
+      },
+      "$description": "The border of a marked card or frame, and the line through a removed part's name."
+    }
   }
 }

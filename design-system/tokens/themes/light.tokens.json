@@ -53,6 +53,15 @@
     },
     "message-send": {
       "$value": "{palette.light.violet}"
+    },
+    "mark-added": {
+      "$value": "{palette.light.green-deep}"
+    },
+    "mark-removed": {
+      "$value": "{palette.light.red}"
+    },
+    "mark-changed": {
+      "$value": "{palette.light.amber}"
     }
   }
 }
