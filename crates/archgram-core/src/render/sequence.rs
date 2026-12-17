@@ -789,7 +789,12 @@ fn style(
     let mut sheet = Sheet::default();
     // The refusal colour is a signal's role, written only where it is used;
     // the messages' own colours, a sequence's alone.
-    super::theme_vars(&mut sheet, options.mode, (&light, &dark), (refused, true));
+    super::theme_vars(
+        &mut sheet,
+        options.mode,
+        (&light, &dark),
+        (refused, true, false),
+    );
     let runs = text_runs(layout, logos);
     if options.embed_font && super::embed_runs(&mut sheet, runs.into_iter()) {
         sheet.line(&format!(

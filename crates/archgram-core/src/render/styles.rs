@@ -5,10 +5,10 @@
 use crate::render::scene::{Decl, Paint, Rule};
 use crate::tokens::{
     DASH_EDGE, DASH_FRAGMENT, DASH_FRAME, DASH_LIFELINE, DASH_OPERAND, DASH_REPLY, GRID_OPACITY,
-    Role, STROKE_CARD, STROKE_CONNECTOR, STROKE_FRAME, STROKE_MESSAGE, TYPOGRAPHY_FRAGMENT,
-    TYPOGRAPHY_FRAME_LABEL, TYPOGRAPHY_HEADING, TYPOGRAPHY_LEGEND, TYPOGRAPHY_MESSAGE,
-    TYPOGRAPHY_MESSAGE_NUMBER, TYPOGRAPHY_MESSAGE_REPLY, TYPOGRAPHY_PHASE, TYPOGRAPHY_SUBTITLE,
-    TYPOGRAPHY_TITLE,
+    MARK_BORDER, MARK_SIGN, Role, STROKE_CARD, STROKE_CONNECTOR, STROKE_FRAME, STROKE_MESSAGE,
+    TYPOGRAPHY_FRAGMENT, TYPOGRAPHY_FRAME_LABEL, TYPOGRAPHY_HEADING, TYPOGRAPHY_LEGEND,
+    TYPOGRAPHY_MESSAGE, TYPOGRAPHY_MESSAGE_NUMBER, TYPOGRAPHY_MESSAGE_REPLY, TYPOGRAPHY_PHASE,
+    TYPOGRAPHY_SUBTITLE, TYPOGRAPHY_TITLE,
 };
 
 /// The four category hues, by class name, with their roles.
@@ -168,6 +168,50 @@ pub fn credit() -> Vec<Rule> {
             ],
         ),
     ]
+}
+
+/// A diff's marks (DESIGN.md, Components: Mark): the sign in its circle,
+/// and the border, line and arrowhead of the part that carries it.
+#[must_use]
+pub fn marks() -> Vec<Rule> {
+    let mut out = Vec::new();
+    for (change, role) in [
+        ("added", Role::MarkAdded),
+        ("removed", Role::MarkRemoved),
+        ("changed", Role::MarkChanged),
+    ] {
+        out.extend([
+            rule(
+                format!(".card.{change}"),
+                &[Stroke(R(role)), StrokeWidth(MARK_BORDER)],
+            ),
+            rule(
+                format!(".frame.{change}"),
+                &[Stroke(R(role)), StrokeWidth(MARK_BORDER)],
+            ),
+            rule(format!(".edge.{change}"), &[Stroke(R(role))]),
+            rule(format!(".arrowhead.{change}"), &[Stroke(R(role))]),
+            rule(format!(".mark.{change}"), &[Fill(R(role))]),
+        ]);
+    }
+    out.extend([
+        rule(".mark-ring", &[Fill(R(Role::Canvas))]),
+        rule(
+            ".mark-sign",
+            &[
+                Fill(NoPaint),
+                Stroke(R(Role::Card)),
+                StrokeWidth(MARK_SIGN),
+                RoundCaps,
+            ],
+        ),
+        rule(
+            ".struck",
+            &[Stroke(R(Role::Text)), StrokeWidth(MARK_BORDER)],
+        ),
+        rule(".struck.name", &[Stroke(R(Role::TextMuted))]),
+    ]);
+    out
 }
 
 /// The legend's swatches and text.

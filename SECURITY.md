@@ -68,6 +68,9 @@ never followed; and it refuses a folder on the way that is a link under
 the folder archgram runs in, as it refuses one on the way to a spec, so
 a project cannot aim its drawing at another folder.
 
+`diff` reads its two specs as `build` reads one and writes its drawing
+as `build` does.
+
 `build --check` writes nothing. It reads the drawing already there as it
 reads a spec, a regular file within the size limit and through no
 symbolic link, and prints nothing of it, only whether it is the one the

@@ -28,6 +28,10 @@ Usage:
                                Draw the diagram (default output: the spec's name with .svg)
   archgram check <spec>...     Check each spec and list every problem, a source the code
                                no longer has among them
+  archgram diff <old spec> <new spec> -o <out.svg> [--json]
+                               Draw what a change did to the architecture: both specs as
+                               one diagram, each part added, removed or changed marked,
+                               and the same changes as text, or as JSON
   archgram spec [--brief | --section <name> | --kinds]
                                Print the spec format this archgram reads (docs/SPEC.md): all
                                of it, its short part, one section, such as theme-file, or the
@@ -93,7 +97,7 @@ fn main() -> ExitCode {
         // Help asked after a command, anywhere among its arguments, is still
         // help: never a spec named `--help`.
         [
-            "build" | "check" | "guide" | "logos" | "spec" | "theme",
+            "build" | "check" | "diff" | "guide" | "logos" | "spec" | "theme",
             rest @ ..,
         ] if rest.iter().any(|a| matches!(*a, "--help" | "-h")) => {
             println!("{USAGE}");
@@ -116,6 +120,10 @@ fn main() -> ExitCode {
         ["logos", names @ ..] if !names.is_empty() => print_logos(names),
         ["build", path, rest @ ..] => match build_options(rest) {
             Ok(b) => build(path, b),
+            Err(message) => usage_error(&message),
+        },
+        ["diff", rest @ ..] => match diff_options(rest) {
+            Ok((old, new, out, json)) => diff([old, new], &out, json),
             Err(message) => usage_error(&message),
         },
         ["--version" | "-V"] => {
@@ -293,6 +301,28 @@ fn build_options(rest: &[&str]) -> Result<Build, String> {
         preview,
         check,
     })
+}
+
+/// What `diff` was asked for: the old spec, the new one, the drawing's
+/// file, and whether the changes are printed as JSON.
+fn diff_options<'a>(rest: &[&'a str]) -> Result<(&'a str, &'a str, PathBuf, bool), String> {
+    let (mut specs, mut out, mut json) = (Vec::new(), None, false);
+    let mut it = rest.iter();
+    while let Some(arg) = it.next() {
+        match *arg {
+            "-o" | "--output" => out = Some(PathBuf::from(it.next().ok_or("-o needs a file")?)),
+            "--json" => json = true,
+            option if option.starts_with('-') => {
+                return Err(format!("unrecognised option {option}"));
+            }
+            spec => specs.push(spec),
+        }
+    }
+    let [old, new] = specs[..] else {
+        return Err("diff takes two specs, the old one and the new one".into());
+    };
+    let out = out.ok_or("diff needs -o, the file to draw in")?;
+    Ok((old, new, out, json))
 }
 
 /// The text of a spec or theme file given on the command line, read as
@@ -572,6 +602,68 @@ fn build(
     }
 }
 
+/// Draws two architecture specs as one diagram, each part the change
+/// added, removed or changed marked, and prints the changes
+/// (docs/features/diff.md). A difference is not a failure.
+fn diff(paths: [&str; 2], out: &Path, json: bool) -> ExitCode {
+    // A wrong name is a wrong command, said before either is read.
+    if let Some(code) = paths.iter().find_map(|path| format_of(path).err()) {
+        return code;
+    }
+    let (old, new) = match paths.map(architecture) {
+        [Ok(old), Ok(new)] => (old, new),
+        read => {
+            return worst(&read.into_iter().filter_map(Result::err).collect::<Vec<_>>());
+        }
+    };
+    let together = format!("{} and {} together", paths[0], paths[1]);
+    let diff = match archgram_core::diff::compare(&old, &new) {
+        Ok(diff) => diff,
+        Err(errors) => return report(&together, &errors),
+    };
+    let options = Options::default();
+    let icons = Icons::load();
+    warn_uncovered(&archgram_core::uncovered_characters(&diff.spec, &icons));
+    let drawing = match archgram_core::draw_diff(&diff, options, &icons) {
+        Ok(drawing) => drawing,
+        Err(errors) => return report(&together, &errors),
+    };
+    if drawing.width > archgram_core::readable_width(&diff.spec) {
+        eprintln!(
+            "archgram: warning: {together}: {}",
+            too_wide(&diff.spec, options, &drawing)
+        );
+    }
+    let wrote = match write_drawing(out, &drawing) {
+        Ok(wrote) => wrote,
+        Err(code) => return code,
+    };
+    if json {
+        println!("{}", diff.json());
+    } else {
+        println!("{}\n{wrote}", printable(&diff.text()));
+    }
+    ExitCode::SUCCESS
+}
+
+/// The architecture spec at `path`, read and checked as `build` reads it;
+/// its problems are printed, and another kind of diagram is one.
+fn architecture(path: &str) -> Result<Spec, ExitCode> {
+    let format = format_of(path)?;
+    let (diagram, positions) =
+        parse(&read(path)?, format).map_err(|errors| report(path, &errors))?;
+    match diagram {
+        Diagram::Architecture(spec) => Ok(spec),
+        Diagram::Sequence(_) => {
+            let problem = SpecError {
+                location: archgram_core::Location::Pointer("/diagram".into()),
+                message: "a sequence; diff compares architecture specs".into(),
+            };
+            Err(report(path, &located(vec![problem], positions.as_ref())))
+        }
+    }
+}
+
 /// The layout's counts as `build` prints them, one line in a fixed form
 /// that a person reads and a script parses (docs/features/approved-drawing.md).
 fn layout_line(c: archgram_core::layout::report::Counts) -> String {
@@ -724,47 +816,54 @@ fn link_under(cwd: &Path, folder: &Path) -> Option<PathBuf> {
     files::link_to(cwd, folder).filter(|link| link.starts_with(cwd))
 }
 
-/// Writes each drawing to its file, its folder created when missing, and
-/// says what it wrote. A folder on the way that is a symbolic link is
-/// refused ([`link_under`]), as one on the way to a spec is: it may have
-/// come with the project and lead out of it.
+/// Writes each drawing to its file and says what it wrote.
 fn write_drawings(drawings: Vec<(PathBuf, archgram_core::Drawing)>) -> ExitCode {
-    let cwd = std::env::current_dir().unwrap_or_default();
     for (file, drawing) in drawings {
-        let svg = drawing.svg;
-        if let Some(folder) = file.parent().filter(|f| !f.as_os_str().is_empty()) {
-            if let Some(link) = link_under(&cwd, folder) {
-                eprintln!(
-                    "archgram: cannot write {}: {} is a symbolic link, which archgram does not follow; name the folder it leads to",
-                    file.display(),
-                    link.display()
-                );
-                return ExitCode::from(2);
-            }
-            if let Err(e) = std::fs::create_dir_all(folder) {
-                eprintln!(
-                    "archgram: cannot create the folder {}: {e}",
-                    folder.display()
-                );
-                return ExitCode::from(2);
-            }
+        match write_drawing(&file, &drawing) {
+            Ok(wrote) => println!("{wrote}"),
+            Err(code) => return code,
         }
-        if let Err(e) = write_replacing(&file, &svg) {
-            eprintln!("archgram: cannot write {}: {e}", file.display());
-            return ExitCode::from(2);
-        }
-        println!(
-            "wrote {} ({:.0} × {:.0} px, {})",
-            file.display(),
-            drawing.width,
-            drawing.height,
-            match drawing.direction {
-                Direction::Down => "top to bottom",
-                Direction::Right | Direction::Auto => "left to right",
-            }
-        );
     }
     ExitCode::SUCCESS
+}
+
+/// Writes a drawing to its file, its folder created when missing, and
+/// returns what it wrote, to say. A folder on the way that is a symbolic
+/// link is refused ([`link_under`]), as one on the way to a spec is: it may
+/// have come with the project and lead out of it.
+fn write_drawing(file: &Path, drawing: &archgram_core::Drawing) -> Result<String, ExitCode> {
+    let cwd = std::env::current_dir().unwrap_or_default();
+    if let Some(folder) = file.parent().filter(|f| !f.as_os_str().is_empty()) {
+        if let Some(link) = link_under(&cwd, folder) {
+            eprintln!(
+                "archgram: cannot write {}: {} is a symbolic link, which archgram does not follow; name the folder it leads to",
+                file.display(),
+                link.display()
+            );
+            return Err(ExitCode::from(2));
+        }
+        if let Err(e) = std::fs::create_dir_all(folder) {
+            eprintln!(
+                "archgram: cannot create the folder {}: {e}",
+                folder.display()
+            );
+            return Err(ExitCode::from(2));
+        }
+    }
+    if let Err(e) = write_replacing(file, &drawing.svg) {
+        eprintln!("archgram: cannot write {}: {e}", file.display());
+        return Err(ExitCode::from(2));
+    }
+    Ok(format!(
+        "wrote {} ({:.0} × {:.0} px, {})",
+        file.display(),
+        drawing.width,
+        drawing.height,
+        match drawing.direction {
+            Direction::Down => "top to bottom",
+            Direction::Right | Direction::Auto => "left to right",
+        }
+    ))
 }
 
 /// Says of each drawing whether the file there is what `spec` draws, and

@@ -80,6 +80,18 @@ components:
   legend:
     textColor: "{color.text-muted}"
     typography: "{typography.legend}"
+  mark-added:
+    backgroundColor: "{color.mark-added}"
+    textColor: "{color.card}"
+    size: "{mark.size}"
+  mark-removed:
+    backgroundColor: "{color.mark-removed}"
+    textColor: "{color.card}"
+    size: "{mark.size}"
+  mark-changed:
+    backgroundColor: "{color.mark-changed}"
+    textColor: "{color.card}"
+    size: "{mark.size}"
   credit:
     textColor: "{color.connector}"
     typography: "{typography.legend}"
@@ -264,6 +276,12 @@ A sequence adds one more: the kind of each message.
   does not, on the line, the arrowhead, the number and the point that
   travels it (Components: Sequence). Muted blue and violet, apart from
   the refusal's red and the pass's green.
+- **Mark added**, **mark removed** and **mark changed**
+  (`color.mark-added`, `color.mark-removed`, `color.mark-changed`): what
+  a change did to a part, in a diff alone (Components: Mark). Green, red
+  and amber, each repeating the sign it is drawn with. The light theme's
+  green is deeper than the pass's, since it also draws lines on the
+  canvas.
 
 Rules:
 
@@ -287,7 +305,9 @@ Rules:
   sits on, a message's number in its colour among it; icon lines,
   connectors, frame borders and a flow's pass and refusal colours 3:1
   against their background (1.4.11): the pass colour against the card,
-  the refusal colour against the card and the canvas.
+  the refusal colour against the card and the canvas; a diff's marks 3:1
+  against the card, the badge and the canvas, held for archgram's own
+  tokens alone, since `archgram diff` takes no theme file yet.
 - A project's own tokens may fill the roles instead of a palette
   (docs/SPEC.md, Theme file); they are held to every rule here, and an
   import that misses a contrast is refused.
@@ -677,6 +697,31 @@ than `legend.swatch`; several instances a small card with two copies
 behind; external a small tinted card; a boundary a small dashed frame;
 a path taken only sometimes a short dashed line. The spec turns the legend off
 (`legend: false`).
+
+### Mark
+
+What a change did to a part, in the drawing of a diff
+([docs/features/diff.md](docs/features/diff.md)): a sign in a filled
+circle `mark.size` across, `+` for added, `−` for removed, `~` for
+changed, the sign in `color.card`. The circle, the border of the card or
+the frame (`mark.border`) and the line with its arrowhead take the mark's
+colour; the text, the icon and the fill never do, and a frame and a
+dashed line keep their dashes.
+
+- A card carries it on its top edge, `mark.inset` from its left.
+- A line carries it on its longest straight stretch that is clear of
+  cards, labels, other marks and other lines, on a patch of canvas
+  `mark.ring` across.
+- A frame carries it before its name, which moves right by the mark and
+  `mark.gap`, inside the frame's padding.
+- A removed card's name and a removed frame's are struck through, in
+  the text's own colour.
+- Lines that share their first stretch draw it in the connector's colour
+  when one of them stays, else as added, else as changed.
+- The legend names each mark the drawing uses, in a row of its own, even
+  with `legend: false`: nothing else explains it.
+
+A mark takes no room from the layout.
 
 ### Heading
 

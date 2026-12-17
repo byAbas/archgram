@@ -2,6 +2,7 @@
 //! (ARCHITECTURE.md, Bird's eye view).
 
 pub mod color;
+pub mod diff;
 mod error;
 pub mod font;
 pub mod geometry;
@@ -300,7 +301,7 @@ pub fn draw_with(
     options: render::Options,
     logos: &dyn logos::Logos,
 ) -> Result<Drawing, Vec<SpecError>> {
-    let (spec, placement) = fit(spec, options, logos)?;
+    let (spec, placement) = fit(spec, None, options, logos)?;
     let scene = render::scene(&spec, &placement, options, logos);
     Ok(Drawing {
         svg: render::svg::write(&scene),
@@ -319,6 +320,7 @@ pub fn draw_with(
 /// or down.
 fn fit(
     spec: &Spec,
+    marks: Option<&diff::Marks>,
     options: render::Options,
     logos: &dyn logos::Logos,
 ) -> Result<(Spec, layout::Placement), Vec<SpecError>> {
@@ -328,7 +330,7 @@ fn fit(
             direction,
             ..spec.clone()
         };
-        let placement = layout::place(&spec, &sizes)?;
+        let placement = layout::place_marked(&spec, &sizes, marks)?;
         Ok((spec, placement))
     };
     if spec.direction != Direction::Auto {
@@ -349,6 +351,30 @@ fn fit(
     })
 }
 
+/// Draws what a change did: both specs' parts in one layout, each that was
+/// added, removed or changed with its mark (docs/features/diff.md).
+///
+/// # Errors
+///
+/// Layout hints that contradict the edges; [`diff::compare`] leaves none.
+pub fn draw_diff(
+    diff: &diff::Diff,
+    options: render::Options,
+    logos: &dyn logos::Logos,
+) -> Result<Drawing, Vec<SpecError>> {
+    let marks = Some(&diff.marks);
+    let (spec, placement) = fit(&diff.spec, marks, options, logos)?;
+    let mut scene = render::scene_marked(&spec, &placement, marks, options, logos);
+    scene.description = diff.description();
+    Ok(Drawing {
+        svg: render::svg::write(&scene),
+        width: scene.width,
+        height: scene.height,
+        direction: spec.direction,
+        layout: Some(layout::report::count(&spec, &placement)),
+    })
+}
+
 /// The spec laid out once and drawn twice, light then dark, each file with
 /// one theme only: for a page that chooses one per reader, such as GitHub's
 /// `<picture>` with `prefers-color-scheme` sources.
@@ -361,7 +387,7 @@ pub fn draw_themes(
     options: render::Options,
     logos: &dyn logos::Logos,
 ) -> Result<(Drawing, Drawing), Vec<SpecError>> {
-    let (spec, placement) = fit(spec, options, logos)?;
+    let (spec, placement) = fit(spec, None, options, logos)?;
     let theme = |mode| {
         let scene = render::scene(
             &spec,

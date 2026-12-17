@@ -7,6 +7,7 @@ mod edge;
 mod frame;
 mod icons;
 mod legend;
+mod mark;
 pub(crate) mod refusal;
 pub mod scene;
 pub mod sequence;
@@ -18,6 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use crate::color::Rgb;
+use crate::diff::{Change, Marks};
 use crate::font;
 use crate::geometry::Rect;
 use crate::layout::Placement;
@@ -26,7 +28,7 @@ use crate::motion::Timeline;
 use crate::spec::{SignalStyle, Spec};
 use crate::tokens::{
     ARROWHEAD_LENGTH, ARROWHEAD_WIDTH, Colors, FONT_SANS, ROUNDED_CANVAS, Role, SPACING_MARGIN,
-    STROKE_CONNECTOR, TYPOGRAPHY_HEADING, TYPOGRAPHY_SUBTITLE, theme,
+    STROKE_CONNECTOR, TYPOGRAPHY_HEADING, TYPOGRAPHY_LEGEND, TYPOGRAPHY_SUBTITLE, theme,
 };
 use scene::{Anchor, GroupOf, Item, Scene, StyleLine};
 use svg::num;
@@ -92,6 +94,23 @@ pub fn scene(
     options: Options,
     logos: &dyn crate::logos::Logos,
 ) -> Scene {
+    scene_marked(spec, placement, None, options, logos)
+}
+
+/// [`scene`], with the marks of a diff on the parts that carry one
+/// (docs/features/diff.md). Without marks it is the same scene.
+///
+/// # Panics
+///
+/// As [`render`].
+#[must_use]
+pub fn scene_marked(
+    spec: &Spec,
+    placement: &Placement,
+    marks: Option<&Marks>,
+    options: Options,
+    logos: &dyn crate::logos::Logos,
+) -> Scene {
     let w = placement.size.w + 2.0 * SPACING_MARGIN;
     let h = placement.size.h + 2.0 * SPACING_MARGIN + depth(placement.heading.as_ref());
     // Every edge as drawn, moved onto the canvas, and the flows' timing
@@ -100,7 +119,7 @@ pub fn scene(
     let lengths: Vec<f64> = drawn.iter().map(edge::Drawn::length).collect();
     let timeline = crate::motion::timeline(spec, &lengths);
     let brands = brands(spec, logos, false);
-    let style = style(spec, options, logos, (timeline.as_ref(), &brands));
+    let style = style(spec, marks, options, logos, (timeline.as_ref(), &brands));
     let mut items = vec![
         Item::Canvas {
             width: w,
@@ -125,27 +144,27 @@ pub fn scene(
         y: r.y + OFFSET,
         ..r
     };
-    let outer_first = frames_outer_first(&mut items, spec, placement, at);
+    let outer_first = frames_outer_first(&mut items, spec, placement, marks, at);
     let label_boxes = label_boxes(placement);
     edges_drawn(
         &mut items,
         spec,
         (&drawn, &label_boxes),
+        marks,
         timeline.as_ref(),
         (w, h),
     );
-    for &f in &outer_first {
-        if let Some(label) = placement.frame_labels[f] {
-            items.extend(frame::name(&spec.frames[f].label, at(label)));
-        }
-    }
+    frame_names(&mut items, spec, placement, marks, &outer_first);
     // The step numbers go above the signals, so a line passes under them.
     let clear_of = || numbers_clear_of(placement, &label_boxes);
     let (steps, badges) = (spec.still == crate::spec::Still::Numbers)
         .then(|| step_numbers(spec, &drawn, &clear_of(), timeline.as_ref()))
         .flatten()
         .unzip();
-    cards(&mut items, spec, placement, logos, &brands);
+    cards(&mut items, spec, placement, marks, logos, &brands);
+    if let Some(m) = marks {
+        items.push(line_marks(spec, placement, m, &drawn, &label_boxes));
+    }
     if let Some(t) = &timeline {
         // Each node's front card on the canvas, whose border a flow draws.
         let fronts: Vec<Rect> = spec
@@ -198,6 +217,80 @@ pub fn scene(
         title: spec.title.clone(),
         description: description(spec),
         style,
+        items,
+    }
+}
+
+/// The frames' names, over the edges; a marked frame's after its mark.
+fn frame_names(
+    items: &mut Vec<Item>,
+    spec: &Spec,
+    placement: &Placement,
+    marks: Option<&Marks>,
+    outer_first: &[usize],
+) {
+    for &f in outer_first {
+        let Some(r) = placement.frame_labels[f] else {
+            continue;
+        };
+        let label = Rect {
+            x: r.x + OFFSET,
+            y: r.y + OFFSET,
+            ..r
+        };
+        let name = &spec.frames[f].label;
+        match marks.and_then(|m| m.frames[f]) {
+            Some(change) => {
+                items.extend(frame::name(name, mark::name_after_mark(label)));
+                items.extend(mark::frame(change, label));
+            }
+            None => items.extend(frame::name(name, label)),
+        }
+    }
+}
+
+/// The sign on each marked line, each clear of the cards, the labels, the
+/// frames' names and the other signs.
+fn line_marks(
+    spec: &Spec,
+    placement: &Placement,
+    marks: &Marks,
+    drawn: &[edge::Drawn],
+    label_boxes: &[Option<Rect>],
+) -> Item {
+    use crate::tokens::{MARK_GAP, MARK_SIZE};
+    let mut blocked = numbers_clear_of(placement, label_boxes);
+    for (f, label) in placement.frame_labels.iter().enumerate() {
+        if let (Some(_), Some(r)) = (marks.frames[f], label) {
+            blocked.push(Rect {
+                x: r.x + OFFSET,
+                y: r.y + OFFSET,
+                w: r.w + MARK_SIZE + MARK_GAP,
+                ..*r
+            });
+        }
+    }
+    for ((node, r), mark) in spec.nodes.iter().zip(&placement.nodes).zip(&marks.nodes) {
+        if mark.is_some() {
+            let c = mark::on_card(card::front(node, *r));
+            blocked.push(Rect {
+                x: c.x + OFFSET - MARK_SIZE / 2.0,
+                y: c.y + OFFSET - MARK_SIZE / 2.0,
+                w: MARK_SIZE,
+                h: MARK_SIZE,
+            });
+        }
+    }
+    let mut items = Vec::new();
+    for (k, change) in marks.edges.iter().enumerate() {
+        let Some((at, sign)) = change.and_then(|c| mark::line(c, k, drawn, &blocked)) else {
+            continue;
+        };
+        blocked.push(at);
+        items.extend(sign);
+    }
+    Item::Group {
+        of: GroupOf::Class("marks"),
         items,
     }
 }
@@ -317,6 +410,7 @@ fn edges_drawn(
     items: &mut Vec<Item>,
     spec: &Spec,
     (drawn, label_boxes): (&[edge::Drawn], &[Option<Rect>]),
+    marks: Option<&Marks>,
     timeline: Option<&crate::motion::Timeline>,
     (w, h): (f64, f64),
 ) {
@@ -324,9 +418,26 @@ fn edges_drawn(
         .map(|t| t.hops.iter().map(|h| h.edge).collect())
         .unwrap_or_default();
     let mut edges = Vec::new();
-    for (k, ((e, d), label)) in spec.edges.iter().zip(drawn).zip(label_boxes).enumerate() {
+    let mark = |k: usize| marks.and_then(|m| m.edges[k]);
+    // Lines that leave one card share their first stretch, which takes the
+    // colour of the one drawn last: a line that stays, when there is one,
+    // else one added, so a trunk still in use never reads as removed.
+    let mut order: Vec<usize> = (0..spec.edges.len()).collect();
+    order.sort_by_key(|&k| match mark(k) {
+        Some(Change::Removed) => 0,
+        Some(Change::Changed) => 1,
+        Some(Change::Added) => 2,
+        None => 3,
+    });
+    for k in order {
         let id = followed.contains(&k).then(|| signal::edge_id(k));
-        edges.extend(edge::edge(e, d, *label, id.as_deref()));
+        edges.extend(edge::edge(
+            &spec.edges[k],
+            &drawn[k],
+            label_boxes[k],
+            id.as_deref(),
+            mark(k),
+        ));
     }
     items.push(Item::Group {
         of: GroupOf::Class("edges"),
@@ -368,10 +479,11 @@ fn cards(
     items: &mut Vec<Item>,
     spec: &Spec,
     placement: &Placement,
+    marks: Option<&Marks>,
     logos: &dyn crate::logos::Logos,
     brands: &Brands,
 ) {
-    for (node, r) in spec.nodes.iter().zip(&placement.nodes) {
+    for (n, (node, r)) in spec.nodes.iter().zip(&placement.nodes).enumerate() {
         let at = Rect {
             x: r.x + OFFSET,
             y: r.y + OFFSET,
@@ -384,13 +496,11 @@ fn cards(
                 .filter(|t| brands.contains_key(*t))
                 .map(brand_class),
         };
-        items.push(card::card(
-            node,
-            at,
-            (spec.card, spec.logo),
-            logos,
-            Some(&brand),
-        ));
+        let mut drawn = card::card(node, at, (spec.card, spec.logo), logos, Some(&brand));
+        if let Some(change) = marks.and_then(|m| m.nodes[n]) {
+            mark::card(&mut drawn, change, card::front(node, at));
+        }
+        items.push(drawn);
     }
 }
 
@@ -400,6 +510,7 @@ fn frames_outer_first(
     items: &mut Vec<Item>,
     spec: &Spec,
     placement: &Placement,
+    marks: Option<&Marks>,
     at: impl Fn(Rect) -> Rect,
 ) -> Vec<usize> {
     let depth = |f: usize| {
@@ -424,7 +535,10 @@ fn frames_outer_first(
             of: GroupOf::Class("frames"),
             items: outer_first
                 .iter()
-                .map(|&f| frame::frame(at(placement.frames[f].expect("placed"))))
+                .map(|&f| {
+                    let r = at(placement.frames[f].expect("placed"));
+                    frame::frame(r, marks.and_then(|m| m.frames[f]))
+                })
                 .collect(),
         });
     }
@@ -465,6 +579,7 @@ impl Sheet {
 /// the classes that read them (`styles`).
 fn style(
     spec: &Spec,
+    marks: Option<&Marks>,
     options: Options,
     logos: &dyn crate::logos::Logos,
     (timeline, brands): (Option<&Timeline>, &Brands),
@@ -473,8 +588,13 @@ fn style(
     let (light, dark) = colors(&spec.palette, options);
     let animated = timeline.is_some();
     let mut sheet = Sheet::default();
-    theme_vars(&mut sheet, mode, (&light, &dark), (animated, false));
-    if options.embed_font && embed_fonts(&mut sheet, spec, logos) {
+    theme_vars(
+        &mut sheet,
+        mode,
+        (&light, &dark),
+        (animated, false, marks.is_some()),
+    );
+    if options.embed_font && embed_fonts(&mut sheet, spec, marks, logos) {
         // No kerning: the subset carries none and the text was measured without it.
         sheet.line(&format!(
             "text {{ font-family: \"{}\", {FONT_SANS}; font-kerning: none; }}",
@@ -494,8 +614,12 @@ fn style(
     if spec.credit {
         sheet.rules(styles::credit());
     }
-    if placement_has_legend(spec) {
+    let marked = marks.is_some_and(|m| !m.used().is_empty());
+    if placement_has_legend(spec) || marked {
         sheet.rules(styles::legend());
+    }
+    if marked {
+        sheet.rules(styles::marks());
     }
     sheet.0
 }
@@ -518,7 +642,12 @@ fn colors(palette: &str, options: Options) -> (Colors, Colors) {
 
 /// The theme's roles for `mode`: light, dark, or light switching to dark
 /// under `prefers-color-scheme: dark`.
-fn theme_vars(svg: &mut Sheet, mode: Mode, (light, dark): (&Colors, &Colors), roles: (bool, bool)) {
+fn theme_vars(
+    svg: &mut Sheet,
+    mode: Mode,
+    (light, dark): (&Colors, &Colors),
+    roles: (bool, bool, bool),
+) {
     match mode {
         Mode::Auto => {
             svg.line(&format!(":root {{ {} }}", vars(light, roles)));
@@ -539,13 +668,15 @@ fn placement_has_legend(spec: &Spec) -> bool {
 }
 
 /// The theme's roles as custom properties; the signal's own only where
-/// something moves (`animated`), and a sequence's messages' only in a
-/// sequence, so every other diagram's style is what it always was.
-fn vars(c: &Colors, (animated, sequence): (bool, bool)) -> String {
+/// something moves (`animated`), a sequence's messages' only in a sequence
+/// and a diff's marks' only in a diff, so every other diagram's style is
+/// what it always was.
+fn vars(c: &Colors, (animated, sequence, diff): (bool, bool, bool)) -> String {
     c.roles()
         .iter()
         .filter(|(name, _)| animated || !name.starts_with("signal-"))
         .filter(|(name, _)| sequence || !name.starts_with("message-"))
+        .filter(|(name, _)| diff || !name.starts_with("mark-"))
         .map(|(name, value)| format!("--{name}: {value};"))
         .collect::<Vec<_>>()
         .join(" ")
@@ -558,12 +689,25 @@ fn dash(d: &[f64]) -> String {
 /// One `@font-face` per weight the diagram uses, each a subset holding only
 /// the characters set in that weight. False when a subset cannot be made, in
 /// which case the text falls back to the system font.
-fn embed_fonts(svg: &mut Sheet, spec: &Spec, logos: &dyn crate::logos::Logos) -> bool {
+fn embed_fonts(
+    svg: &mut Sheet,
+    spec: &Spec,
+    marks: Option<&Marks>,
+    logos: &dyn crate::logos::Logos,
+) -> bool {
+    let named = marks
+        .into_iter()
+        .flat_map(crate::layout::legend::mark_entries)
+        .map(|(_, text)| {
+            let face = (font::Family::Sans, TYPOGRAPHY_LEGEND.weight);
+            (face, text.to_owned())
+        });
     embed_runs(
         svg,
         crate::measure::text_runs_with(spec, logos)
             .into_iter()
-            .map(|(w, t)| ((font::Family::Sans, w), t.into_owned())),
+            .map(|(w, t)| ((font::Family::Sans, w), t.into_owned()))
+            .chain(named),
     )
 }
 

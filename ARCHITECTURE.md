@@ -30,7 +30,7 @@ The repository is one Cargo workspace.
 
 | Crate | Holds | Depends on |
 |---|---|---|
-| `archgram-core` | Spec types, validation, the check of each source against the code, IR, measuring, layout, routing, SVG, themes and their import from DTCG tokens, the flows' timing and animation, the embedded font and its subsetter | `serde`, `serde_json`, `skrifa` |
+| `archgram-core` | Spec types, validation, the check of each source against the code, IR, measuring, layout, routing, SVG, themes and their import from DTCG tokens, the comparison of two specs, the flows' timing and animation, the embedded font and its subsetter | `serde`, `serde_json`, `skrifa` |
 | `archgram-icons` | Technology logos: a pinned release of Simple Icons as data, written by `cargo xtask icons <tag> <commit>`, through the core's `Logos` trait | `archgram-core` |
 | `archgram-yaml` | YAML to the core's `Spec`, with line and column in errors | `archgram-core`, `saphyr-parser` |
 | `archgram-cli` | The `archgram` binary: files, flags, exit codes; the still preview, `build --preview`, which renders the SVG of each theme to PNG with resvg after replacing its CSS custom properties with their values and naming the embedded font as its files do (`src/preview.rs`, docs/features/reader-check.md) | the crates above, `resvg` |
@@ -42,6 +42,20 @@ terminal lives in `archgram-cli`. The core carries no logos either: it
 draws those it is given through `Logos`, so the WASM package stays small
 and can hand over only the logos a diagram names, while the CLI passes
 all of `archgram-icons`.
+
+### Two specs as one drawing
+
+`diff::compare` (docs/features/diff.md) pairs the parts of two specs,
+lists what differs, and merges both into one `Spec`: the new one's parts
+in its order, each removed part after the one it followed. The stages
+after it see an ordinary spec, so a change that only adds lays out as the
+new spec does and one that only removes as the old. A removed frame keeps
+the nodes it held; one left with nothing in it is in the list alone. A
+hint the edges of both contradict is dropped, and the two together are
+held to the sizes one spec is. `Marks`, one for each part, goes beside
+the spec to the legend's layout and to the render (`render/mark.rs`),
+which draw nothing more without it, so every other drawing keeps its
+bytes.
 
 ### Design tokens in the build
 

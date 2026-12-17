@@ -625,8 +625,9 @@ project's resolver and which token fills each of archgram's colour roles.
 
 The roles are `badge`, `canvas`, `card`, `card-edge`, `connector`,
 `frame`, `icon-ai`, `icon-build`, `icon-client`, `icon-core`,
-`message-call`, `message-send`, `signal-core`, `signal-pass`,
-`signal-refusal`, `text` and `text-muted` (DESIGN.md, Colors). A role
+`mark-added`, `mark-changed`, `mark-removed`, `message-call`, `message-send`, `signal-core`, `signal-pass`,
+`signal-refusal`, `text` and `text-muted` (DESIGN.md, Colors). The
+`mark-` roles are for `archgram diff`, which takes no theme file yet. A role
 the file leaves out keeps the mono palette's colour. The file replaces the spec's
 `palette`.
 

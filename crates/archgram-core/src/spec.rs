@@ -4,8 +4,8 @@
 
 use std::fmt;
 
-use serde::Deserialize;
 use serde::de::{self, Deserializer, SeqAccess, Visitor};
+use serde::{Deserialize, Serialize};
 
 /// A whole diagram.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -300,7 +300,7 @@ pub struct Node {
 }
 
 /// What a node is. Decides its icon and its category.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
     Service,
@@ -382,7 +382,7 @@ impl Kind {
 }
 
 /// How many of a thing there are, and whether it is ours.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Variant {
     #[default]
@@ -462,7 +462,7 @@ impl Sources {
 }
 
 /// Solid for the usual path, dashed for one taken only sometimes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum EdgeStyle {
     #[default]
