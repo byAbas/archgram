@@ -68,6 +68,11 @@ never followed; and it refuses a folder on the way that is a link under
 the folder archgram runs in, as it refuses one on the way to a spec, so
 a project cannot aim its drawing at another folder.
 
+`build --check` writes nothing. It reads the drawing already there as it
+reads a spec, a regular file within the size limit and through no
+symbolic link, and prints nothing of it, only whether it is the one the
+spec draws.
+
 `build --preview` reads nothing more. It renders, inside archgram, the
 SVG it has just drawn, with only archgram's embedded fonts, never the
 system's; it fetches no image, file or data URL, starts no browser and

@@ -1085,7 +1085,10 @@ fn help_after_a_command_is_the_help() {
         assert!(run.status.success(), "{args:?}: {}", stderr(&run));
         assert_eq!(stdout(&run), general, "{args:?}");
     }
-    assert!(general.contains("[--preview]"), "--help lists --preview");
+    assert!(
+        general.contains("[--preview | --check]"),
+        "--help lists --preview"
+    );
 }
 
 /// A logo archgram does not carry is refused with the nearest slugs, each
@@ -1483,4 +1486,119 @@ fn logos_names_the_slug_each_technology_takes() {
     }
     assert!(out.contains("mailpit: "), "{out}");
     assert_eq!(archgram(&["logos"]).status.code(), Some(2));
+}
+
+/// `check` takes several specs (docs/PRD.md 6.5): one with problems hides
+/// none of the others, and the exit code is the worst of them all.
+#[test]
+fn check_takes_several_specs_and_lists_every_ones_problems() {
+    let dir = scratch("check-several");
+    let good = example("linkshort.json");
+    let mut bad = Vec::new();
+    for name in ["one.json", "two.json"] {
+        let file = dir.join(name);
+        std::fs::write(&file, r#"{"archgram":1,"nope":true}"#).unwrap();
+        bad.push(file.to_str().unwrap().to_owned());
+    }
+    let run = archgram(&["check", &good, &example("rag.json")]);
+    assert!(run.status.success(), "{}", stderr(&run));
+    assert_eq!(stdout(&run).matches(": valid (").count(), 2);
+
+    let run = archgram(&["check", &bad[0], &good, &bad[1]]);
+    assert_eq!(run.status.code(), Some(1), "{}", stderr(&run));
+    for file in &bad {
+        assert!(
+            stderr(&run).contains(&format!("in {file}")),
+            "{}",
+            stderr(&run)
+        );
+    }
+    assert!(stdout(&run).contains("linkshort.json: valid ("));
+
+    // A file that cannot be read is worse than a problem, wherever it is.
+    let gone = dir.join("gone.json");
+    let run = archgram(&["check", gone.to_str().unwrap(), &bad[0], &good]);
+    assert_eq!(run.status.code(), Some(2), "{}", stderr(&run));
+    assert!(stderr(&run).contains("one.json") && stdout(&run).contains(": valid ("));
+
+    // A name that is no spec's is a wrong command: nothing is checked.
+    let run = archgram(&["check", &good, "notes.txt"]);
+    assert_eq!(run.status.code(), Some(2));
+    assert_eq!(stdout(&run), "");
+}
+
+/// `build --check` passes on the drawing `build` wrote, fails on another or
+/// none, and writes nothing either way (docs/PRD.md 6.5), for each kind of
+/// diagram and for one file a theme.
+#[test]
+fn build_check_says_whether_the_drawing_is_the_specs() {
+    let dir = scratch("build-check");
+    for (name, options, files) in [
+        ("linkshort", &[][..], &["linkshort.svg"][..]),
+        ("sequence-oauth", &[][..], &["sequence-oauth.svg"][..]),
+        (
+            "rag",
+            &["--split-themes"][..],
+            &["rag.light.svg", "rag.dark.svg"][..],
+        ),
+    ] {
+        let spec = example(&format!("{name}.json"));
+        let out = dir.join(format!("new/{name}.svg"));
+        let mut draw = vec!["build", &spec, "-o", out.to_str().unwrap()];
+        draw.extend(options);
+        let mut check = draw.clone();
+        check.push("--check");
+
+        let run = archgram(&check);
+        assert_eq!(run.status.code(), Some(1), "{name}: {}", stderr(&run));
+        assert!(stderr(&run).contains("is not there"), "{}", stderr(&run));
+        assert!(!dir.join("new").exists(), "{name}: --check made a folder");
+
+        assert!(archgram(&draw).status.success());
+        let run = archgram(&check);
+        assert!(run.status.success(), "{name}: {}", stderr(&run));
+        assert_eq!(stdout(&run).matches("up to date with").count(), files.len());
+
+        // Any one file of the drawing that differs fails it, and is kept.
+        let last = dir.join("new").join(files[files.len() - 1]);
+        let drawn = read(&last);
+        std::fs::write(&last, drawn.replace('\n', "\r\n")).unwrap();
+        let run = archgram(&check);
+        assert!(run.status.success(), "{name}, as CRLF: {}", stderr(&run));
+        let old = drawn.replacen("</svg>", "<!-- old --></svg>", 1);
+        std::fs::write(&last, &old).unwrap();
+        let run = archgram(&check);
+        assert_eq!(run.status.code(), Some(1), "{name}: {}", stderr(&run));
+        assert!(stderr(&run).contains("is not what"), "{}", stderr(&run));
+        assert_eq!(read(&last), old, "{name}: --check wrote the drawing");
+        std::fs::remove_dir_all(dir.join("new")).unwrap();
+    }
+
+    let run = archgram(&["build", &example("rag.json"), "--check", "--preview"]);
+    assert_eq!(run.status.code(), Some(2));
+    assert!(stderr(&run).contains("leave out --preview"));
+}
+
+/// `--check` reads the drawing as archgram reads every file: through no
+/// symbolic link (SECURITY.md, What archgram reads).
+#[cfg(unix)]
+#[test]
+fn build_check_reads_no_drawing_through_a_link() {
+    let dir = scratch("build-check-link");
+    let spec = example("linkshort.json");
+    let real = dir.join("real.svg");
+    assert!(
+        archgram(&["build", &spec, "-o", real.to_str().unwrap()])
+            .status
+            .success()
+    );
+    let link = dir.join("link.svg");
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+    let run = archgram(&["build", &spec, "-o", link.to_str().unwrap(), "--check"]);
+    assert_eq!(run.status.code(), Some(2), "{}", stderr(&run));
+    assert!(
+        stderr(&run).contains("is a symbolic link"),
+        "{}",
+        stderr(&run)
+    );
 }
