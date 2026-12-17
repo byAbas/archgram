@@ -2,7 +2,7 @@
 
 | Field   | Value      |
 |---------|------------|
-| Version | 0.46       |
+| Version | 0.47       |
 | Date    | 2026-12-17 |
 | Status  | Draft      |
 | Owner   | Abas Turabli |
@@ -123,7 +123,7 @@ what is next.
 | Version | Delivers |
 |---|---|
 | 0.14 | Diagrams kept true in a pull request: `archgram diff`, two architecture specs drawn as one diagram, with what the change added, removed and changed marked ([docs/features/diff.md](features/diff.md)); `build --check`, which fails when a drawing is not what its spec draws; `check` on several specs at once (§6.5) |
-| Planned | Three more kinds of diagram, each from its standard: dataflow, workflow, lifecycle ([docs/features/diagram-kinds.md](features/diagram-kinds.md)) |
+| Planned | Three more kinds of diagram, each from its standard, in this order: lifecycle, dataflow, workflow ([docs/features/diagram-kinds.md](features/diagram-kinds.md)) |
 | Later | The WASM package, for the browser |
 
 ## 6. Functional requirements
