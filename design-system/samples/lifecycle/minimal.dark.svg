@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 228" width="664" height="228" role="img" aria-labelledby="title desc">
+  <title id="title">A payment's lifecycle, a sample</title>
+  <desc id="desc">Created goes to awaiting payment on checkout; after an hour a reminder is sent and it waits on. On pay, a choice: ok leads to paid, then completed; else to declined, from which a retry goes back to awaiting payment, and after three tries it ends cancelled.</desc>
+  <style>
+    .s { font: 500 12px Geist, system-ui, sans-serif; fill: #ededed; text-anchor: middle; }
+    .m { font: 11px "Geist Mono", ui-monospace, monospace; fill: #a8a8a8; text-anchor: middle; }
+    .line { fill: none; stroke: #707070; }
+    .state { fill: #191919; stroke: #353535; }
+    .run { fill: none; stroke: #ededed; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 46 700; stroke-dashoffset: 46; opacity: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      .run { opacity: 1; animation: run 5s cubic-bezier(.45, 0, .55, 1) infinite; }
+      .arc { animation: arc 6s linear infinite; transform-box: fill-box; transform-origin: center; }
+    }
+    @keyframes run { 0% { stroke-dashoffset: 46; } 80%, 100% { stroke-dashoffset: -600; } }
+    @keyframes arc { to { transform: rotate(360deg); } }
+  </style>
+  <defs><marker id="tip" viewBox="0 0 8 10" refX="7" refY="5" markerWidth="7" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 1.5L7 5L2 8.5" fill="none" stroke="#707070" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+  <rect width="664" height="228" rx="16" fill="#111111"/>
+  <g class="line" marker-end="url(#tip)"><path d="M32 92H58"/><path d="M146 92H214"/><path d="M360 92H406"/><path d="M434 92H492"/><path d="M560 92H612"/><path d="M420 105V152"/><path d="M372 172H300Q286 172 286 158V116"/><path d="M468 172H612"/><path d="M266 72V58Q266 46 278 46H296Q308 46 308 58V68"/></g>
+  <path class="run" d="M26 92H616"/>
+  <circle cx="26" cy="92" r="4" fill="#ededed"/>
+  <g class="state"><rect x="62" y="74" width="84" height="36" rx="18"/><rect x="218" y="74" width="142" height="36" rx="18"/><rect x="496" y="74" width="64" height="36" rx="18"/><rect x="372" y="156" width="96" height="36" rx="18"/></g>
+  <path d="M420 81L431 92L420 103L409 92Z" fill="#191919" stroke="#707070"/>
+  <circle class="arc" cx="236" cy="92" r="5" fill="none" stroke="#ededed" stroke-width="1.3" stroke-dasharray="20 12" stroke-linecap="round"/>
+  <text class="s" x="104" y="96">Created</text><text class="s" x="298" y="96">Awaiting payment</text><text class="s" x="528" y="96">Paid</text><text class="s" x="420" y="176">Declined</text>
+  <circle cx="624" cy="92" r="8" fill="none" stroke="#34d399" stroke-width="1.3"/><circle cx="624" cy="92" r="3.5" fill="#34d399"/>
+  <path d="M619 167L629 177M629 167L619 177" fill="none" stroke="#ea7b8a" stroke-width="1.6" stroke-linecap="round"/>
+  <text class="m" x="180" y="84">checkout</text><text class="m" x="383" y="84">pay</text><text class="m" x="462" y="84">ok</text><text class="m" x="440" y="132">else</text><text class="m" x="328" y="190">retry</text><text class="m" x="540" y="164">after 3 tries</text><text class="m" x="287" y="38">after 1 h / remind</text><text class="m" x="624" y="118">completed</text><text class="m" x="624" y="198">cancelled</text>
+</svg>
