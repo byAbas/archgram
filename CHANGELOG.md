@@ -6,6 +6,15 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `archgram build --check` writes nothing and fails, with exit code 1,
+  when the drawing already there is not the one the same command would
+  write, or there is none: CI finds a spec that changed without its
+  drawing. It takes `build`'s other options, except `--preview`.
+- `archgram check` takes several specs: it checks every one, names each
+  problem's file, and fails when any of them has a problem.
+
 ## [0.13.1] - 2026-11-23
 
 ### Fixed

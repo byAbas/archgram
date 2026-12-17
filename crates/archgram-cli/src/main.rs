@@ -1,7 +1,8 @@
 //! The `archgram` command. Reads files, prints, sets the exit code; the
 //! engine in `archgram-core` does everything else.
 //!
-//! Exit codes: 0 success, 1 the spec has problems, 2 the command itself is
+//! Exit codes: 0 success, 1 the spec has problems or, for `build --check`,
+//! the drawing there is not the one the spec draws, 2 the command itself is
 //! wrong or a file cannot be read or written.
 
 mod files;
@@ -23,9 +24,9 @@ archgram: architecture diagrams from a spec
 
 Usage:
   archgram build <spec> [-o <out.svg>] [--theme auto|light|dark | --split-themes] [--system-font]
-                     [--theme-file <archgram.theme.json>] [--preview]
+                     [--theme-file <archgram.theme.json>] [--preview | --check]
                                Draw the diagram (default output: the spec's name with .svg)
-  archgram check <spec>        Check a spec and list every problem, a source the code
+  archgram check <spec>...     Check each spec and list every problem, a source the code
                                no longer has among them
   archgram spec [--brief | --section <name> | --kinds]
                                Print the spec format this archgram reads (docs/SPEC.md): all
@@ -59,6 +60,9 @@ Themes: auto (light, dark under the reader's dark mode; the default), light, dar
   <name>.dark.png, under .archgram/preview/ at the project's top (the nearest
   folder above the drawing with .git), a folder git ignores. archgram draws
   them itself: no browser, no network.
+--check writes nothing: it fails when the drawing already there is not the one
+  this command would write, or there is none. Give it the options the drawing
+  was made with, and the archgram version that drew it.
 
 A node or an edge may name what backs it, its code or a document (source, a
 path from the spec's folder). check fails, and build warns, when that is not
@@ -95,7 +99,7 @@ fn main() -> ExitCode {
             println!("{USAGE}");
             ExitCode::SUCCESS
         }
-        ["check", path] => check(path),
+        ["check", paths @ ..] if !paths.is_empty() => check_each(paths),
         ["spec"] => {
             print!("{SPEC}");
             ExitCode::SUCCESS
@@ -236,6 +240,9 @@ struct Build {
     /// Also write a still PNG of each theme, to check what a reader sees
     /// (docs/features/reader-check.md).
     preview: bool,
+    /// Write nothing: say whether the drawing there is the one the spec
+    /// draws (docs/PRD.md 6.5).
+    check: bool,
 }
 
 fn build_options(rest: &[&str]) -> Result<Build, String> {
@@ -243,7 +250,7 @@ fn build_options(rest: &[&str]) -> Result<Build, String> {
     let mut options = Options::default();
     let (mut split, mut themed) = (false, false);
     let mut theme_file = None;
-    let mut preview = false;
+    let (mut preview, mut check) = (false, false);
     let mut it = rest.iter();
     while let Some(arg) = it.next() {
         match *arg {
@@ -265,6 +272,7 @@ fn build_options(rest: &[&str]) -> Result<Build, String> {
             "--system-font" => options.embed_font = false,
             "--split-themes" => split = true,
             "--preview" => preview = true,
+            "--check" => check = true,
             "--theme-file" => {
                 theme_file = Some((*it.next().ok_or("--theme-file needs a file")?).to_owned());
             }
@@ -274,12 +282,16 @@ fn build_options(rest: &[&str]) -> Result<Build, String> {
     if split && themed {
         return Err("--split-themes writes both themes; leave out --theme".into());
     }
+    if check && preview {
+        return Err("--check writes nothing; leave out --preview".into());
+    }
     Ok(Build {
         out,
         options,
         split,
         theme_file,
         preview,
+        check,
     })
 }
 
@@ -419,6 +431,25 @@ fn missing_sources(path: &str, diagram: &Diagram, positions: Option<&Positions>)
     )
 }
 
+/// Checks every spec, one with problems or not, so one run lists them all
+/// (docs/PRD.md 6.5). A name that is no spec's is a wrong command, said
+/// before any is checked.
+fn check_each(paths: &[&str]) -> ExitCode {
+    if let Some(code) = paths.iter().find_map(|path| format_of(path).err()) {
+        return code;
+    }
+    worst(&paths.iter().map(|path| check(path)).collect::<Vec<_>>())
+}
+
+/// The exit code of a command that did several things: 2 when a file could
+/// not be read, else 1 when one had a problem, else 0.
+fn worst(codes: &[ExitCode]) -> ExitCode {
+    [ExitCode::from(2), ExitCode::from(1)]
+        .into_iter()
+        .find(|code| codes.contains(code))
+        .unwrap_or(ExitCode::SUCCESS)
+}
+
 fn check(path: &str) -> ExitCode {
     let format = match format_of(path) {
         Ok(f) => f,
@@ -464,6 +495,7 @@ fn build(
         split,
         theme_file,
         preview,
+        check,
     }: Build,
 ) -> ExitCode {
     if let Some(file) = theme_file {
@@ -491,7 +523,7 @@ fn build(
                 Diagram::Architecture(spec) => spec,
                 Diagram::Sequence(seq) => {
                     let out = out.unwrap_or_else(|| default_output(path));
-                    return build_sequence(path, &seq, (out, split, preview), options);
+                    return build_sequence(path, &seq, (out, split, preview, check), options);
                 }
             }
         }
@@ -519,6 +551,9 @@ fn build(
             "archgram: warning: {path}: {}",
             too_wide(&spec, options, drawing)
         );
+    }
+    if check {
+        return check_drawings(path, &drawings);
     }
     let counts = drawings.first().and_then(|(_, d)| d.layout);
     let code = write_drawings(drawings);
@@ -552,7 +587,7 @@ fn layout_line(c: archgram_core::layout::report::Counts) -> String {
 fn build_sequence(
     path: &str,
     seq: &archgram_core::sequence::Sequence,
-    (out, split, preview): (PathBuf, bool, bool),
+    (out, split, preview, check): (PathBuf, bool, bool, bool),
     options: Options,
 ) -> ExitCode {
     let icons = Icons::load();
@@ -577,6 +612,9 @@ fn build_sequence(
             "archgram: warning: {path}: the drawing is {:.0} px wide, wider than the {limit:.0} px {place}; merge or leave out participants, shorten the longest labels, or split it in two",
             drawing.width
         );
+    }
+    if check {
+        return check_drawings(path, &drawings);
     }
     let code = write_drawings(drawings);
     if !preview || code != ExitCode::SUCCESS {
@@ -727,6 +765,54 @@ fn write_drawings(drawings: Vec<(PathBuf, archgram_core::Drawing)>) -> ExitCode 
         );
     }
     ExitCode::SUCCESS
+}
+
+/// Says of each drawing whether the file there is what `spec` draws, and
+/// writes nothing (docs/PRD.md 6.5). The file is read as `files` reads
+/// every file, and not through a symbolic link.
+fn check_drawings(spec: &str, drawings: &[(PathBuf, archgram_core::Drawing)]) -> ExitCode {
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let check = |(file, drawing): &(PathBuf, archgram_core::Drawing)| {
+        let shown = file.display();
+        if let Some(link) = files::link_to(&cwd, file) {
+            eprintln!(
+                "archgram: cannot read {shown}: {} is a symbolic link, which archgram does not follow",
+                link.display()
+            );
+            return ExitCode::from(2);
+        }
+        if std::fs::symlink_metadata(file).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+        {
+            eprintln!(
+                "archgram: {shown} is not there; run the same command without --check to draw it"
+            );
+            return ExitCode::from(1);
+        }
+        match files::read_regular(file) {
+            Ok(there) if is_drawing(&there, &drawing.svg) => {
+                println!("{shown}: up to date with {spec}");
+                ExitCode::SUCCESS
+            }
+            Ok(_) => {
+                eprintln!(
+                    "archgram: {shown} is not what {spec} draws; run the same command without --check to draw it again"
+                );
+                ExitCode::from(1)
+            }
+            Err(why) => {
+                eprintln!("archgram: cannot read {shown}: {why}");
+                ExitCode::from(2)
+            }
+        }
+    };
+    worst(&drawings.iter().map(check).collect::<Vec<_>>())
+}
+
+/// Whether the file's bytes are the drawing `svg`, as written or with each
+/// line end turned into CRLF, as git may check a text file out on Windows.
+fn is_drawing(there: &[u8], svg: &str) -> bool {
+    there == svg.as_bytes()
+        || std::str::from_utf8(there).is_ok_and(|text| text.replace("\r\n", "\n") == svg)
 }
 
 /// Where a drawing is shown, as a warning about its width says it: at the

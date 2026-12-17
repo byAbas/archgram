@@ -107,10 +107,15 @@ npx archgram build docs/diagrams/linkshort.archgram.yaml
 | `--theme-file <archgram.theme.json>` | Draws in your design system's colours, from its design tokens (W3C Design Tokens) |
 | `--system-font` | Leaves the text to the reader's font instead of embedding Geist |
 | `--preview` | Also writes a still image of each theme, `<name>.light.png` and `<name>.dark.png`, to see the drawing as a reader does, under `.archgram/preview/` at the project's top (the nearest folder above the drawing that holds `.git`), at the drawing's path inside it; `.archgram/` gets a `.gitignore` of `*`, so git leaves it out. archgram renders it itself, with no browser |
+| `--check` | Writes nothing, and fails when the drawing already there is not the one this command would write, or there is none. Give it the options the drawing was made with, and the archgram version that drew it, since another version may draw the same spec differently |
 
-### `archgram check <spec>`
+```sh
+npx archgram build docs/diagrams/linkshort.archgram.yaml --check
+```
 
-Checks a spec without drawing it, and lists every problem at its line and
+### `archgram check <spec>...`
+
+Checks one spec or several without drawing them, and lists every problem at its line and
 column, with the nearest id or logo when one is misspelt. When a node or
 an edge names what backs it (`source`), its code or the document that
 states it, it also says which of that is gone: a part or a line whose
@@ -293,7 +298,8 @@ it, and its agent skill can write the spec again from the code, so the
 diagram changes in the same pull request as the system. When the spec
 names the code behind each part and line (`source`), or the document
 that states them, `archgram check` says which of it is gone, so CI can
-fail a pull request that leaves the diagram behind.
+fail a pull request that leaves the diagram behind. `archgram build
+--check` says when a spec changed and its drawing was not drawn again.
 
 ### Can it use my design system's colours?
 
