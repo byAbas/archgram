@@ -2,10 +2,10 @@
 
 | Field   | Value      |
 |---------|------------|
-| Version | 0.5        |
-| Date    | 2026-11-22 |
+| Version | 0.6        |
+| Date    | 2026-12-17 |
 | Status  | Draft      |
-| Release | Planned, sequence first |
+| Release | Planned, lifecycle next |
 | Issue   | [#126](https://github.com/byAbas/archgram/issues/126) |
 
 What this feature does and why, in more detail than `docs/PRD.md`, which
@@ -306,7 +306,8 @@ word.
    and the two are not tied together; a participant named like a node is
    only a name. Sharing participants with an architecture spec is left
    for later, if readers ask for it.
-3. **Sequence comes first**, then dataflow, workflow and lifecycle. It is
+3. **Sequence comes first**; the order of the other three was changed on
+   2026-12-17 (Decided, 6). Sequence is
    the largest of the four (a new layout, its rendering and its
    animation), but it is where the demand is: 20 of the reference site's 48
    diagrams are sequence diagrams, and an OAuth request drawn as
@@ -329,6 +330,14 @@ word.
    participants as avatars instead, with the same icons and logos
    ([sequence.md](sequence.md), Decided 9).
 
+## Decided (2026-12-17)
+
+6. **Lifecycle is next, after `archgram diff`**, then dataflow and
+   workflow; the order was dataflow, workflow, lifecycle. An architecture
+   diagram already covers dataflow almost fully and lifecycle not at all
+   (Evidence), and lifecycle's standard can be read online, while
+   dataflow's books are not read yet (Open questions).
+
 ## Open questions
 
 - The DFD books' own text: the four elements' names and the validation
@@ -347,3 +356,4 @@ word.
 | 0.3     | 2026-10-09 | Sequence takes activation bars, in one of its two looks, and may draw its participants as avatars ([sequence.md](sequence.md), Decided 1 and 9). |
 | 0.4     | 2026-10-11 | A sequence's messages take a colour by their kind, repeating their shape ([sequence.md](sequence.md), Decided 14). |
 | 0.5     | 2026-11-22 | Each kind has a skill of its own, which the user calls; no skill chooses the kind from the question (PRD 0.45). |
+| 0.6     | 2026-12-17 | Lifecycle is the next kind, after `archgram diff`, then dataflow and workflow. |
